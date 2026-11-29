@@ -18,7 +18,11 @@ from spglm.utils import cache_readonly
 from joblib import Parallel, delayed
 from .diagnostics import get_AIC, get_AICc, get_BIC, corr
 from .kernels import *
-from .summary import *
+from .summary import (
+    summaryModel,
+    summaryMGWR,
+    summaryGLM,
+)
 
 
 class GWR(GLM):
@@ -2149,11 +2153,11 @@ class MGWRResults(GWRResults):
         w = self.W
         nvar = x.shape[1]
         nrow = self.n
-        vdp_idx = np.ndarray((nrow, nvar))
-        vdp_pi = np.ndarray((nrow, nvar, nvar))
+        vdp_idx = np.ndarray(nrow, nvar)
+        vdp_pi = np.ndarray(nrow, nvar, nvar)
 
         for i in range(nrow):
-            xw = np.zeros((x.shape))
+            xw = np.zeros(x.shape)
             for j in range(nvar):
                 wi = w[j][i]
                 sw = np.sum(wi)
@@ -2218,33 +2222,28 @@ class MGWRResults(GWRResults):
 
         search_params = temp_sel.search_params
 
-        if self.model.constant:
-            X = self.X[:, 1:]
-        else:
-            X = self.X
-
         init_sd = np.std(self.params, axis=0)
-        SDs = []
+        sds = []
 
         try:
             from tqdm.auto import tqdm  # if they have it, let users have a progress bar
         except ImportError:
 
-            def tqdm(x, desc=""):  # otherwise, just passthrough the range
+            def tqdm(x):  # otherwise, just passthrough the range
                 return x
 
-        for x in tqdm(range(n_iters), desc="Testing"):
+        for _ in tqdm(range(n_iters)):
             temp_coords = np.random.permutation(self.model.coords)
             temp_sel.coords = temp_coords
             temp_sel.search(**search_params)
             temp_params = temp_sel.params
             temp_sd = np.std(temp_params, axis=0)
-            SDs.append(temp_sd)
+            sds.append(temp_sd)
 
-        p_vals = np.sum(np.array(SDs) > init_sd, axis=0) / float(n_iters)
+        p_vals = np.sum(np.array(sds) > init_sd, axis=0) / float(n_iters)
         return p_vals
 
-    def summary(self, as_str: bool = False) -> Optional[str]:
+    def summary(self, as_str: bool = False) -> str | None:
         """
         Print out MGWR summary
 
