@@ -2248,7 +2248,7 @@ class MGWRResults(GWRResults):
         p_vals = np.sum(np.array(SDs) > init_sd, axis=0) / float(n_iters)
         return p_vals
 
-    def summary(self, as_str: bool = False) -> Optional[str]:
+    def summary(self, as_str: bool = False) -> str | None:
         """
         Print out MGWR summary
 
