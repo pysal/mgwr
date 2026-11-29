@@ -1560,7 +1560,7 @@ class MGWR(GWR):
     >>> y = (y - y.mean(axis=0)) / y.std(axis=0)
     >>> selector = Sel_BW(coords, y, X, multi=True)
     >>> selector.search(multi_bw_min=[2])
-    [92.0, 101.0, 136.0, 158.0]
+    array([ 92., 101., 136., 158.])
     >>> model = MGWR(coords, y, X, selector, fixed=False, kernel='bisquare', sigma2_v1=True)
     >>> results = model.fit()
     >>> print(results.params.shape)
