@@ -80,7 +80,7 @@ def truncate_colormap(cmap, minval=0.0, maxval=1.0, n=100):
     import matplotlib as mpl
 
     new_cmap = mpl.colors.LinearSegmentedColormap.from_list(
-        "trunc({n},{a:.2f},{b:.2f})".format(n=cmap.name, a=minval, b=maxval),
+        f"trunc({cmap.name},{minval:.2f},{maxval:.2f})",
         cmap(np.linspace(minval, maxval, n)),
     )
     return new_cmap
@@ -130,7 +130,6 @@ def compare_surfaces(
              path to save the figure. Default is None. Not to save figure.
     """
     import matplotlib.pyplot as plt
-    import geopandas as gp
 
     fig, axes = plt.subplots(nrows=1, ncols=2, figsize=(45, 20))
     ax0 = axes[0]
