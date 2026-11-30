@@ -312,12 +312,12 @@ class GWR(GLM):
         if self.fit_params["lite"]:
             return influ, resid, predy, betas.reshape(-1)
         else:
-            Si = np.dot(self.X[i], inv_xtx_xt).reshape(-1)
-            tr_STS_i = np.sum(Si * Si * w * w)
-            CCT = np.diag(np.dot(inv_xtx_xt, inv_xtx_xt.T)).reshape(-1)
+            si = np.dot(self.X[i], inv_xtx_xt).reshape(-1)
+            tr_sts_i = np.sum(si * si * w * w)
+            cct = np.diag(np.dot(inv_xtx_xt, inv_xtx_xt.T)).reshape(-1)
             if not self.hat_matrix:
-                Si = None
-            return influ, resid, predy, betas.reshape(-1), w, Si, tr_STS_i, CCT
+                si = None
+            return influ, resid, predy, betas.reshape(-1), w, si, tr_sts_i, cct
 
     def fit(
         self,
@@ -398,13 +398,13 @@ class GWR(GLM):
                 predy = np.array(rslt_list[2]).reshape(-1, 1)
                 w = np.array(rslt_list[-4]).reshape(-1, 1)
                 if self.hat_matrix:
-                    S = np.array(rslt_list[-3])
+                    s = np.array(rslt_list[-3])
                 else:
-                    S = None
-                tr_STS = np.sum(np.array(rslt_list[-2]))
-                CCT = np.array(rslt_list[-1])
+                    s = None
+                tr_sts = np.sum(np.array(rslt_list[-2]))
+                cct = np.array(rslt_list[-1])
                 return GWRResults(
-                    self, params, predy, S, CCT, influ, tr_STS, w, self.name_x
+                    self, params, predy, s, cct, influ, tr_sts, w, self.name_x
                 )
 
     def predict(self, points, P, exog_scale=None, exog_resid=None, fit_params={}):
@@ -445,8 +445,7 @@ class GWR(GLM):
             )
         self.points = points
         if self.constant:
-            P = np.hstack([np.ones((len(P), 1)), P])
-            self.P = P
+            self.P = np.hstack([np.ones((len(P), 1)), P])
         else:
             self.P = P
         gwr = self.fit(**fit_params)
@@ -677,8 +676,8 @@ class GWRResults(GLMResults):
 
     @cache_readonly
     def W(self):
-        W = np.array([self.model._build_wi(i, self.model.bw) for i in range(self.n)])
-        return W
+        w = np.array([self.model._build_wi(i, self.model.bw) for i in range(self.n)])
+        return w
 
     @cache_readonly
     def resid_ss(self):
@@ -770,13 +769,13 @@ class GWRResults(GLMResults):
             n = len(self.model.points)
         else:
             n = self.n
-        TSS = np.zeros(shape=(n, 1))
+        tss = np.zeros(shape=(n, 1))
         for i in range(n):
-            TSS[i] = np.sum(
+            tss[i] = np.sum(
                 np.reshape(self.model._build_wi(i, self.model.bw), (-1, 1))
                 * (self.y.reshape((-1, 1)) - self.y_bar[i]) ** 2
             )
-        return TSS
+        return tss
 
     @cache_readonly
     def RSS(self):
@@ -794,12 +793,12 @@ class GWRResults(GLMResults):
         else:
             n = self.n
             resid = self.resid_response.reshape((-1, 1))
-        RSS = np.zeros(shape=(n, 1))
+        rss = np.zeros(shape=(n, 1))
         for i in range(n):
-            RSS[i] = np.sum(
+            rss[i] = np.sum(
                 np.reshape(self.model._build_wi(i, self.model.bw), (-1, 1)) * resid**2
             )
-        return RSS
+        return rss
 
     @cache_readonly
     def localR2(self):
@@ -1053,8 +1052,8 @@ class GWRResults(GLMResults):
         """
         Percentage of deviance explanied. Equivalent to 1 - (deviance/null deviance)
         """
-        D2 = 1.0 - (self.global_deviance / self.null_deviance)
-        return D2
+        d2 = 1.0 - (self.global_deviance / self.null_deviance)
+        return d2
 
     @cache_readonly
     def R2(self):
@@ -1071,8 +1070,8 @@ class GWRResults(GLMResults):
         """
         Adjusted percentage of deviance explanied.
         """
-        adj_D2 = 1 - (1 - self.D2) * (self.n - 1) / (self.n - self.ENP - 1)
-        return adj_D2
+        adj_d2 = 1 - (1 - self.D2) * (self.n - 1) / (self.n - self.ENP - 1)
+        return adj_d2
 
     @cache_readonly
     def adj_R2(self):
@@ -1213,10 +1212,10 @@ class GWRResults(GLMResults):
             pi_ij = phi / np.sum(phi, axis=0)
             vdp_pi[i, :, :] = pi_ij
 
-        local_CN = vdp_idx[:, nvar - 1].reshape((-1, 1))
-        VDP = vdp_pi[:, nvar - 1, :]
+        local_cn = vdp_idx[:, nvar - 1].reshape((-1, 1))
+        vdp = vdp_pi[:, nvar - 1, :]
 
-        return corr_mat, vifs_mat, local_CN, VDP
+        return corr_mat, vifs_mat, local_cn, vdp
 
     def spatial_variability(self, selector, n_iters=1000, seed=None):
         """
@@ -1265,13 +1264,8 @@ class GWRResults(GLMResults):
         kernel = temp_gwr.kernel
         fixed = temp_gwr.fixed
 
-        if self.model.constant:
-            X = self.X[:, 1:]
-        else:
-            X = self.X
-
         init_sd = np.std(self.params, axis=0)
-        SDs = []
+        sds = []
 
         try:
             from tqdm.auto import tqdm  # if they have it, let users have a progress bar
@@ -1288,21 +1282,21 @@ class GWRResults(GLMResults):
             temp_gwr.coords = temp_coords
             temp_params = temp_gwr.fit(**fit_params).params
             temp_sd = np.std(temp_params, axis=0)
-            SDs.append(temp_sd)
+            sds.append(temp_sd)
 
-        p_vals = np.sum(np.array(SDs) > init_sd, axis=0) / float(n_iters)
+        p_vals = np.sum(np.array(sds) > init_sd, axis=0) / float(n_iters)
         return p_vals
 
     @cache_readonly
     def predictions(self):
-        P = self.model.P
-        if P is None:
+        p = self.model.P
+        if p is None:
             raise TypeError(
                 "predictions only avaialble if predict"
                 "method is previously called on GWR model"
             )
         else:
-            predictions = np.sum(P * self.params, axis=1).reshape((-1, 1))
+            predictions = np.sum(p * self.params, axis=1).reshape((-1, 1))
         return predictions
 
     def summary(self, as_str: bool = False) -> Optional[str]:
@@ -1626,49 +1620,49 @@ class MGWR(GWR):
         k = self.k
         n_chunks = self.n_chunks
         chunk_size = int(np.ceil(float(n / n_chunks)))
-        ENP_j = np.zeros(self.k)
-        CCT = np.zeros((self.n, self.k))
+        enp_j = np.zeros(self.k)
+        cct = np.zeros((self.n, self.k))
 
         chunk_index = np.arange(n)[chunk_id * chunk_size : (chunk_id + 1) * chunk_size]
-        init_pR = np.zeros((n, len(chunk_index)))
-        init_pR[chunk_index, :] = np.eye(len(chunk_index))
-        pR = np.zeros((n, len(chunk_index), k))  # partial R: n by chunk_size by k
+        init_pr = np.zeros((n, len(chunk_index)))
+        init_pr[chunk_index, :] = np.eye(len(chunk_index))
+        pr = np.zeros((n, len(chunk_index), k))  # partial R: n by chunk_size by k
 
         for i in range(n):
             wi = self._build_wi(i, self.bw_init).reshape(-1, 1)
-            xT = (self.X * wi).T
-            P = np.linalg.solve(xT.dot(self.X), xT).dot(init_pR).T
-            pR[i, :, :] = P * self.X[i]
+            xt = (self.X * wi).T
+            p = np.linalg.solve(xt.dot(self.X), xt).dot(init_pr).T
+            pr[i, :, :] = p * self.X[i]
 
-        err = init_pR - np.sum(pR, axis=2)  # n by chunk_size
+        err = init_pr - np.sum(pr, axis=2)  # n by chunk_size
 
         for iter_i in range(self.bws_history.shape[0]):
             for j in range(k):
-                pRj_old = pR[:, :, j] + err
-                Xj = self.X[:, j]
-                n_chunks_Aj = n_chunks
-                chunk_size_Aj = int(np.ceil(float(n / n_chunks_Aj)))
-                for chunk_Aj in range(n_chunks_Aj):
-                    chunk_index_Aj = np.arange(n)[
-                        chunk_Aj * chunk_size_Aj : (chunk_Aj + 1) * chunk_size_Aj
+                prj_old = pr[:, :, j] + err
+                xj = self.X[:, j]
+                n_chunks_aj = n_chunks
+                chunk_size_aj = int(np.ceil(float(n / n_chunks_aj)))
+                for chunk_aj in range(n_chunks_aj):
+                    chunk_index_aj = np.arange(n)[
+                        chunk_aj * chunk_size_aj : (chunk_aj + 1) * chunk_size_aj
                     ]
-                    pAj = np.empty((len(chunk_index_Aj), n))
-                    for i in range(len(chunk_index_Aj)):
-                        index = chunk_index_Aj[i]
+                    paj = np.empty((len(chunk_index_aj), n))
+                    for i in range(len(chunk_index_aj)):
+                        index = chunk_index_aj[i]
                         wi = self._build_wi(index, self.bws_history[iter_i, j])
-                        xw = Xj * wi
-                        pAj[i, :] = Xj[index] / np.sum(xw * Xj) * xw
-                    pR[chunk_index_Aj, :, j] = pAj.dot(pRj_old)
-                err = pRj_old - pR[:, :, j]
+                        xw = xj * wi
+                        paj[i, :] = xj[index] / np.sum(xw * xj) * xw
+                    pr[chunk_index_aj, :, j] = paj.dot(prj_old)
+                err = prj_old - pr[:, :, j]
 
         for j in range(k):
-            CCT[:, j] += ((pR[:, :, j] / self.X[:, j].reshape(-1, 1)) ** 2).sum(axis=1)
+            cct[:, j] += ((pr[:, :, j] / self.X[:, j].reshape(-1, 1)) ** 2).sum(axis=1)
         for i in range(len(chunk_index)):
-            ENP_j += pR[chunk_index[i], i, :]
+            enp_j += pr[chunk_index[i], i, :]
 
         if self.hat_matrix:
-            return ENP_j, CCT, pR
-        return ENP_j, CCT
+            return enp_j, cct, pr
+        return enp_j, cct
 
     def fit(self, n_chunks=1, pool=None):
         """
@@ -1721,15 +1715,15 @@ class MGWR(GWR):
         )
 
         rslt_list = list(zip(*rslt))
-        ENP_j = np.sum(np.array(rslt_list[0]), axis=0)
-        CCT = np.sum(np.array(rslt_list[1]), axis=0)
+        enp_j = np.sum(np.array(rslt_list[0]), axis=0)
+        cct = np.sum(np.array(rslt_list[1]), axis=0)
 
         w = np.ones(self.n)
         if self.hat_matrix:
-            R = np.hstack(rslt_list[2])
+            r = np.hstack(rslt_list[2])
         else:
-            R = None
-        return MGWRResults(self, params, predy, CCT, ENP_j, w, R, self.name_x)
+            r = None
+        return MGWRResults(self, params, predy, cct, enp_j, w, r, self.name_x)
 
     def exact_fit(self):
         """
@@ -1744,11 +1738,11 @@ class MGWR(GWR):
                       : MGWRResults
         """
 
-        P = []
-        Q = []
-        I = np.eye(self.n)
+        p = []
+        q = []
+        identity = np.eye(self.n)
         for j1 in range(self.k):
-            Aj = (
+            aj = (
                 GWR(
                     self.coords,
                     self.y,
@@ -1761,33 +1755,33 @@ class MGWR(GWR):
                 .fit()
                 .S
             )
-            Pj = []
+            pj = []
             for j2 in range(self.k):
                 if j1 == j2:
-                    Pj.append(I)
+                    pj.append(identity)
                 else:
-                    Pj.append(Aj)
-            P.append(Pj)
-            Q.append([Aj])
+                    pj.append(aj)
+            p.append(pj)
+            q.append([aj])
 
-        P = np.block(P)
-        Q = np.block(Q)
-        R = np.linalg.solve(P, Q)
-        f = R.dot(self.y)
+        p = np.block(p)
+        q = np.block(q)
+        r = np.linalg.solve(p, q)
+        f = r.dot(self.y)
 
         params = f / self.X.T.reshape(-1, 1)
         params = params.reshape(-1, self.n).T
 
-        R = np.stack(np.split(R, self.k), axis=2)
-        ENP_j = np.trace(R, axis1=0, axis2=1)
+        r = np.stack(np.split(r, self.k), axis=2)
+        enp_j = np.trace(r, axis1=0, axis2=1)
         predy = np.sum(self.X * params, axis=1).reshape(-1, 1)
         w = np.ones(self.n)
 
-        CCT = np.zeros((self.n, self.k))
+        cct = np.zeros((self.n, self.k))
         for j in range(self.k):
-            CCT[:, j] = ((R[:, :, j] / self.X[:, j].reshape(-1, 1)) ** 2).sum(axis=1)
+            cct[:, j] = ((r[:, :, j] / self.X[:, j].reshape(-1, 1)) ** 2).sum(axis=1)
 
-        return MGWRResults(self, params, predy, CCT, ENP_j, w, R)
+        return MGWRResults(self, params, predy, cct, enp_j, w, r)
 
     def predict(self):
         """
@@ -1982,11 +1976,11 @@ class MGWRResults(GWRResults):
 
     @cache_readonly
     def W(self):
-        Ws = []
+        ws = []
         for bw_j in self.model.bws:
-            W = np.array([self.model._build_wi(i, bw_j) for i in range(self.n)])
-            Ws.append(W)
-        return Ws
+            w = np.array([self.model._build_wi(i, bw_j) for i in range(self.n)])
+            ws.append(w)
+        return ws
 
     @cache_readonly
     def adj_alpha_j(self):
@@ -2170,10 +2164,10 @@ class MGWRResults(GWRResults):
             pi_ij = phi / np.sum(phi, axis=0)
             vdp_pi[i, :, :] = pi_ij
 
-        local_CN = vdp_idx[:, nvar - 1].reshape((-1, 1))
-        VDP = vdp_pi[:, nvar - 1, :]
+        local_cn = vdp_idx[:, nvar - 1].reshape((-1, 1))
+        vdp = vdp_pi[:, nvar - 1, :]
 
-        return local_CN, VDP
+        return local_cn, vdp
 
     def spatial_variability(self, selector, n_iters=1000, seed=None):
         """
@@ -2218,13 +2212,8 @@ class MGWRResults(GWRResults):
 
         search_params = temp_sel.search_params
 
-        if self.model.constant:
-            X = self.X[:, 1:]
-        else:
-            X = self.X
-
         init_sd = np.std(self.params, axis=0)
-        SDs = []
+        sds = []
 
         try:
             from tqdm.auto import tqdm  # if they have it, let users have a progress bar
@@ -2239,9 +2228,9 @@ class MGWRResults(GWRResults):
             temp_sel.search(**search_params)
             temp_params = temp_sel.params
             temp_sd = np.std(temp_params, axis=0)
-            SDs.append(temp_sd)
+            sds.append(temp_sd)
 
-        p_vals = np.sum(np.array(SDs) > init_sd, axis=0) / float(n_iters)
+        p_vals = np.sum(np.array(sds) > init_sd, axis=0) / float(n_iters)
         return p_vals
 
     def summary(self, as_str: bool = False) -> Optional[str]:
