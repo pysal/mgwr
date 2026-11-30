@@ -18,7 +18,11 @@ from spglm.utils import cache_readonly
 from joblib import Parallel, delayed
 from .diagnostics import get_AIC, get_AICc, get_BIC, corr
 from .kernels import *
-from .summary import *
+from .summary import (
+    summaryModel,
+    summaryMGWR,
+    summaryGLM,
+)
 
 
 class GWR(GLM):

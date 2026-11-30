@@ -69,9 +69,28 @@ docs = [
 [tool.setuptools.packages.find]
 include = ["mgwr", "mgwr.*"]
 
+[tool.ruff]
+line-length = 88
+lint.select = ["E", "F", "W", "I", "UP", "N", "B", "A", "C4", "SIM", "ARG"]
 
-########################################################################
-#
-# Add [coverage, linting, formatting, testing] stuff in subsequent pass
-#
-########################################################################
+[tool.ruff.lint.per-file-ignores]
+"*__init__.py" = [
+    "F401",  # imported but unused
+    "F403",  # star import; unable to detect undefined names
+]
+"*.ipynb" = [
+    "N816",  # Variable ... in global scope should not be mixedCase
+]
+
+[tool.coverage.run]
+source = ["./mgwr"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "if self.debug:",
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "except ModuleNotFoundError:",
+    "except ImportError",
+]
+ignore_errors = true
