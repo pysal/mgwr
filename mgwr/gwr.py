@@ -1262,13 +1262,6 @@ class GWRResults(GLMResults):
 
         fit_params = temp_gwr.fit_params
         search_params = temp_sel.search_params
-        kernel = temp_gwr.kernel
-        fixed = temp_gwr.fixed
-
-        if self.model.constant:
-            X = self.X[:, 1:]
-        else:
-            X = self.X
 
         init_sd = np.std(self.params, axis=0)
         SDs = []
@@ -1280,7 +1273,7 @@ class GWRResults(GLMResults):
             def tqdm(x, desc=""):  # otherwise, just passthrough the range
                 return x
 
-        for x in tqdm(range(n_iters), desc="Testing"):
+        for _ in tqdm(range(n_iters), desc="Testing"):
             temp_coords = np.random.permutation(self.model.coords)
             temp_sel.coords = temp_coords
             temp_bw = temp_sel.search(**search_params)
@@ -2218,11 +2211,6 @@ class MGWRResults(GWRResults):
 
         search_params = temp_sel.search_params
 
-        if self.model.constant:
-            X = self.X[:, 1:]
-        else:
-            X = self.X
-
         init_sd = np.std(self.params, axis=0)
         SDs = []
 
@@ -2233,7 +2221,7 @@ class MGWRResults(GWRResults):
             def tqdm(x, desc=""):  # otherwise, just passthrough the range
                 return x
 
-        for x in tqdm(range(n_iters), desc="Testing"):
+        for _ in tqdm(range(n_iters), desc="Testing"):
             temp_coords = np.random.permutation(self.model.coords)
             temp_sel.coords = temp_coords
             temp_sel.search(**search_params)
