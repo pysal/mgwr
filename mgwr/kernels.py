@@ -21,14 +21,17 @@ def local_cdist(coords_i, coords, spherical):
     Compute Haversine (spherical=True) or Euclidean (spherical=False) distance for a local kernel.
     """
     if spherical:
-        dLat = np.radians(coords[:, 1] - coords_i[1])
-        dLon = np.radians(coords[:, 0] - coords_i[0])
+        d_lat = np.radians(coords[:, 1] - coords_i[1])
+        d_lon = np.radians(coords[:, 0] - coords_i[0])
         lat1 = np.radians(coords[:, 1])
         lat2 = np.radians(coords_i[1])
-        a = np.sin(dLat / 2) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin(dLon / 2) ** 2
+        a = (
+            np.sin(d_lat / 2) ** 2
+            + np.cos(lat1) * np.cos(lat2) * np.sin(d_lon / 2) ** 2
+        )
         c = 2 * np.arcsin(np.sqrt(a))
-        R = 6371.0
-        return R * c
+        r = 6371.0
+        return r * c
     else:
         return np.sqrt(np.sum((coords_i - coords) ** 2, axis=1))
 
