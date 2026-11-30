@@ -229,13 +229,13 @@ def multi_bw(
     err = optim_model.resid_response.reshape((-1, 1))
     param = optim_model.params
 
-    XB = np.multiply(param, X)
+    xb = np.multiply(param, X)
     if rss_score:
         rss = np.sum((err) ** 2)
     iters = 0
     scores = []
     delta = 1e6
-    BWs = []
+    bws_history = []
     bw_stable_counter = 0
     bws = np.empty(k)
     gwr_sel_hist = []
@@ -248,14 +248,14 @@ def multi_bw(
             return x
 
     for iters in tqdm(range(1, max_iter + 1), desc="Backfitting"):
-        new_XB = np.zeros_like(X)
+        new_xb = np.zeros_like(X)
         params = np.zeros_like(X)
 
         for j in range(k):
-            temp_y = XB[:, j].reshape((-1, 1))
+            temp_y = xb[:, j].reshape((-1, 1))
             temp_y = temp_y + err
-            temp_X = X[:, j].reshape((-1, 1))
-            bw_class = bw_func(temp_y, temp_X)
+            temp_x = X[:, j].reshape((-1, 1))
+            bw_class = bw_func(temp_y, temp_x)
 
             if bw_stable_counter >= bws_same_times:
                 # If in backfitting, all bws not changing in bws_same_times (default 5) iterations
@@ -264,23 +264,23 @@ def multi_bw(
                 bw = sel_func(bw_class, multi_bw_min[j], multi_bw_max[j])
                 gwr_sel_hist.append(deepcopy(bw_class.sel_hist))
 
-            optim_model = gwr_func(temp_y, temp_X, bw)
+            optim_model = gwr_func(temp_y, temp_x, bw)
             err = optim_model.resid_response.reshape((-1, 1))
             param = optim_model.params.reshape((-1,))
-            new_XB[:, j] = optim_model.predy.reshape(-1)
+            new_xb[:, j] = optim_model.predy.reshape(-1)
             params[:, j] = param
             bws[j] = bw
 
         # If bws remain the same as from previous iteration
-        if (iters > 1) and np.all(BWs[-1] == bws):
+        if (iters > 1) and np.all(bws_history[-1] == bws):
             bw_stable_counter += 1
         else:
             bw_stable_counter = 0
 
-        num = np.sum((new_XB - XB) ** 2) / n
-        den = np.sum(np.sum(new_XB, axis=1) ** 2)
+        num = np.sum((new_xb - xb) ** 2) / n
+        den = np.sum(np.sum(new_xb, axis=1) ** 2)
         score = (num / den) ** 0.5
-        XB = new_XB
+        xb = new_xb
 
         if rss_score:
             predy = np.sum(np.multiply(params, X), axis=1).reshape((-1, 1))
@@ -289,7 +289,7 @@ def multi_bw(
             rss = new_rss
         scores.append(deepcopy(score))
         delta = score
-        BWs.append(deepcopy(bws))
+        bws_history.append(deepcopy(bws))
 
         if verbose:
             print("Current iteration:", iters, ",SOC:", np.round(score, 7))
@@ -298,5 +298,13 @@ def multi_bw(
         if delta < tol:
             break
 
-    opt_bws = BWs[-1]
-    return (opt_bws, np.array(BWs), np.array(scores), params, err, gwr_sel_hist, bw_gwr)
+    opt_bws = bws_history[-1]
+    return (
+        opt_bws,
+        np.array(bws_history),
+        np.array(scores),
+        params,
+        err,
+        gwr_sel_hist,
+        bw_gwr,
+    )

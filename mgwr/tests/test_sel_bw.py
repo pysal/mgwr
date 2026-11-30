@@ -215,17 +215,17 @@ class TestSelBWGaussian(unittest.TestCase):
     def test_MGWR_AICc(self):
         bw1 = [101.0, 101.0, 117.0, 157.0]
         std_y = (self.y - self.y.mean()) / self.y.std()
-        std_X = (self.mgwr_X - self.mgwr_X.mean(axis=0)) / self.mgwr_X.std(axis=0)
-        selector = Sel_BW(self.coords, std_y, std_X, multi=True, constant=True)
+        std_x = (self.mgwr_X - self.mgwr_X.mean(axis=0)) / self.mgwr_X.std(axis=0)
+        selector = Sel_BW(self.coords, std_y, std_x, multi=True, constant=True)
         bw2 = selector.search()
         np.testing.assert_allclose(bw1, bw2)
 
     def test_MGWR_AICc_Longlat(self):
         bw1 = [104.0, 104.0, 103.0, 157.0]
         std_y = (self.y - self.y.mean()) / self.y.std()
-        std_X = (self.mgwr_X - self.mgwr_X.mean(axis=0)) / self.mgwr_X.std(axis=0)
+        std_x = (self.mgwr_X - self.mgwr_X.mean(axis=0)) / self.mgwr_X.std(axis=0)
         selector = Sel_BW(
-            self.coords_longlat, std_y, std_X, multi=True, constant=True, spherical=True
+            self.coords_longlat, std_y, std_x, multi=True, constant=True, spherical=True
         )
         bw2 = selector.search()
         assert_allclose(bw1, bw2)
@@ -238,11 +238,11 @@ class TestGWRSelBWPoisson(unittest.TestCase):
         self.coords = list(zip(data.by_col("X_CENTROID"), data.by_col("Y_CENTROID")))
         self.y = np.array(data.by_col("db2564")).reshape((-1, 1))
         self.off = np.array(data.by_col("eb2564")).reshape((-1, 1))
-        OCC = np.array(data.by_col("OCC_TEC")).reshape((-1, 1))
-        OWN = np.array(data.by_col("OWNH")).reshape((-1, 1))
-        POP = np.array(data.by_col("POP65")).reshape((-1, 1))
-        UNEMP = np.array(data.by_col("UNEMP")).reshape((-1, 1))
-        self.X = np.hstack([OCC, OWN, POP, UNEMP])
+        occ = np.array(data.by_col("OCC_TEC")).reshape((-1, 1))
+        own = np.array(data.by_col("OWNH")).reshape((-1, 1))
+        pop = np.array(data.by_col("POP65")).reshape((-1, 1))
+        unemp = np.array(data.by_col("UNEMP")).reshape((-1, 1))
+        self.X = np.hstack([occ, own, pop, unemp])
 
     def test_golden_adapt_AICc_Poisson_w_offset(self):
         bw1 = 95.0
