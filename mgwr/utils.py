@@ -31,7 +31,6 @@ def shift_colormap(cmap, start=0, midpoint=0.5, stop=1.0, name="shiftedcmap"):
     """
 
     import matplotlib as mpl
-    import matplotlib.pyplot as plt
 
     cdict = {"red": [], "green": [], "blue": [], "alpha": []}
 
@@ -55,7 +54,7 @@ def shift_colormap(cmap, start=0, midpoint=0.5, stop=1.0, name="shiftedcmap"):
         cdict["alpha"].append((si, a, a))
 
     new_cmap = mpl.colors.LinearSegmentedColormap(name, cdict)
-    plt.register_cmap(cmap=new_cmap)
+    mpl.colormaps.register(new_cmap, force=True)
 
     return new_cmap
 
