@@ -419,6 +419,23 @@ class TestGWRGaussian(unittest.TestCase):
             atol=1e-07,
         )
 
+    def test_prediction_diagnostics_on_subset_of_locations(self):
+        coords = np.asarray(self.coords)
+        sites = [7, 2, 12]
+        model = GWR(coords, self.y, self.X, 93, n_jobs=1)
+        fitted = model.fit()
+        weights = fitted.W[sites]
+        means = fitted.y_bar[sites]
+        collinearity = [values[sites] for values in fitted.local_collinearity()]
+
+        predicted = model.predict(
+            coords[sites], self.X[sites], fitted.scale, fitted.resid_response
+        )
+        np.testing.assert_allclose(predicted.W, weights)
+        np.testing.assert_allclose(predicted.y_bar, means)
+        for actual, expected in zip(predicted.local_collinearity(), collinearity):
+            np.testing.assert_allclose(actual, expected)
+
     def test_Prediction(self):
         coords = np.array(self.coords)
         index = np.arange(len(self.y))

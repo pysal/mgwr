@@ -676,8 +676,9 @@ class GWRResults(GLMResults):
 
     @cache_readonly
     def W(self):
-        w = np.array([self.model._build_wi(i, self.model.bw) for i in range(self.n)])
-        return w
+        return np.array(
+            [self.model._build_wi(i, self.model.bw) for i in range(len(self.params))]
+        )
 
     @cache_readonly
     def resid_ss(self):
@@ -747,7 +748,7 @@ class GWRResults(GLMResults):
         else:
             n = self.n
         off = self.offset.reshape((-1, 1))
-        arr_ybar = np.zeros(shape=(self.n, 1))
+        arr_ybar = np.zeros(shape=(n, 1))
         for i in range(n):
             w_i = np.reshape(self.model._build_wi(i, self.model.bw), (-1, 1))
             sum_yw = np.sum(self.y.reshape((-1, 1)) * w_i)
@@ -1182,8 +1183,7 @@ class GWRResults(GLMResults):
         vdp_idx = np.ndarray((nrow, nvar))
         vdp_pi = np.ndarray((nrow, nvar, nvar))
 
-        for i in range(nrow):
-            wi = self.model._build_wi(i, self.model.bw)
+        for i, wi in enumerate(w):
             sw = np.sum(wi)
             wi = wi / sw
             tag = 0
@@ -1202,7 +1202,7 @@ class GWRResults(GLMResults):
                 corr_mati = corr(np.cov(x.T, aweights=wi))
                 vifs_mat[i,] = np.diag(np.linalg.solve(corr_mati, np.identity((nvar))))
 
-            xw = x * wi.reshape((nrow, 1))
+            xw = x * wi[:, None]
             sxw = np.sqrt(np.sum(xw**2, axis=0))
             sxw = np.transpose(xw.T / sxw.reshape((nvar, 1)))
             svdx = np.linalg.svd(sxw)
