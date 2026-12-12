@@ -15,11 +15,11 @@ def summaryModel(self):
 def summaryGLM(self):
 
     if self.name_x is not None:
-        XNames = list(self.name_x)
-        if len(XNames) < self.k:
-            XNames = ["Intercept"] + XNames
+        x_names = list(self.name_x)
+        if len(x_names) < self.k:
+            x_names = ["Intercept"] + x_names
     else:
-        XNames = ["X" + str(i) for i in range(self.k)]
+        x_names = ["X" + str(i) for i in range(self.k)]
     glm_rslt = GLM(self.model.y, self.model.X, constant=False, family=self.family).fit()
 
     summary = "%s\n" % ("Global Regression Results")
@@ -61,7 +61,7 @@ def summaryGLM(self):
     )
     for i in range(self.k):
         summary += "%-31s %10.3f %10.3f %10.3f %10.3f\n" % (
-            XNames[i][:30],
+            x_names[i][:30],
             glm_rslt.params[i],
             glm_rslt.bse[i],
             glm_rslt.tvalues[i],
@@ -73,12 +73,12 @@ def summaryGLM(self):
 
 def summaryGWR(self):
     if self.name_x is not None:
-        XNames = list(self.name_x)
-        if len(XNames) < self.k:
-            XNames = ["Intercept"] + XNames
+        x_names = list(self.name_x)
+        if len(x_names) < self.k:
+            x_names = ["Intercept"] + x_names
 
     else:
-        XNames = ["X" + str(i) for i in range(self.k)]
+        x_names = ["X" + str(i) for i in range(self.k)]
 
     summary = "%s\n" % ("Geographically Weighted Regression (GWR) Results")
     summary += "-" * 75 + "\n"
@@ -156,7 +156,7 @@ def summaryGWR(self):
     )
     for i in range(self.k):
         summary += "%-20s %10.3f %10.3f %10.3f %10.3f %10.3f\n" % (
-            XNames[i][:20],
+            x_names[i][:20],
             np.mean(self.params[:, i]),
             np.std(self.params[:, i]),
             np.min(self.params[:, i]),
@@ -172,12 +172,12 @@ def summaryGWR(self):
 def summaryMGWR(self):
 
     if self.name_x is not None:
-        XNames = list(self.name_x)
-        if len(XNames) < self.k:
-            XNames = ["Intercept"] + XNames
+        x_names = list(self.name_x)
+        if len(x_names) < self.k:
+            x_names = ["Intercept"] + x_names
 
     else:
-        XNames = ["X" + str(i) for i in range(self.k)]
+        x_names = ["X" + str(i) for i in range(self.k)]
 
     summary = ""
     summary += "%s\n" % (
@@ -216,7 +216,7 @@ def summaryMGWR(self):
     )
     for j in range(self.k):
         summary += "%-14s %15.3f %10.3f %16.3f %16.3f\n" % (
-            XNames[j],
+            x_names[j],
             self.model.bws[j],
             self.ENP_j[j],
             self.critical_tval()[j],
@@ -261,7 +261,7 @@ def summaryMGWR(self):
     )
     for i in range(self.k):
         summary += "%-20s %10.3f %10.3f %10.3f %10.3f %10.3f\n" % (
-            XNames[i][:20],
+            x_names[i][:20],
             np.mean(self.params[:, i]),
             np.std(self.params[:, i]),
             np.min(self.params[:, i]),
