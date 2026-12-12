@@ -2,7 +2,10 @@
 
 __author__ = "Taylor Oshan tayoshan@gmail.com"
 
+import warnings
+
 import numpy as np
+
 # adaptive specifications should be parameterized with nn-1 to match original gwr
 # implementation. That is, pysal counts self neighbors with knn automatically.
 
@@ -17,8 +20,8 @@ except ImportError:
 
 @njit
 def local_cdist(coords_i, coords, spherical):
-    """
-    Compute Haversine (spherical=True) or Euclidean (spherical=False) distance for a local kernel.
+    """Compute Haversine (spherical=True) or Euclidean
+    (spherical=False) distance for a local kernel.
     """
     if spherical:
         d_lat = np.radians(coords[:, 1] - coords_i[1])
@@ -36,7 +39,7 @@ def local_cdist(coords_i, coords, spherical):
         return np.sqrt(np.sum((coords_i - coords) ** 2, axis=1))
 
 
-class Kernel(object):
+class Kernel:
     """
     GWR kernel function specifications.
 
@@ -50,10 +53,17 @@ class Kernel(object):
         fixed=True,
         function="triangular",
         eps=1.0000001,
-        ids=None,
+        ids=None,  # noqa: ARG002  -- Unused method parameter
         points=None,
         spherical=False,
     ):
+
+        if ids is not None:
+            warnings.warn(
+                "The 'ids' parameter is not used and will be removed.",
+                FutureWarning,
+                stacklevel=2,
+            )
 
         if points is None:
             self.dvec = local_cdist(data[i], data, spherical).reshape(-1)
