@@ -419,10 +419,10 @@ class Sel_BW(object):
     def _mbw(self):
         y = self.y
         if self.constant:
-            X, keep_x, warn = USER.check_constant(self.X_loc)
+            x, keep_x, warn = USER.check_constant(self.X_loc)
         else:
-            X = self.X_loc
-        n, k = X.shape
+            x = self.X_loc
+        n, k = x.shape
         family = self.family
         offset = self.offset
         kernel = self.kernel
@@ -487,7 +487,7 @@ class Sel_BW(object):
         self.bw = multi_bw(
             self.init_multi,
             y,
-            X,
+            x,
             n,
             k,
             family,
