@@ -4,30 +4,34 @@ from libpysal.common import requires
 
 @requires("matplotlib")
 def shift_colormap(cmap, start=0, midpoint=0.5, stop=1.0, name="shiftedcmap"):
-    """
-    Function to offset the "center" of a colormap. Useful for
+    """Function to offset the "center" of a colormap. Useful for
     data with a negative min and positive max and you want the
     middle of the colormap's dynamic range to be at zero
 
     Parameters
     ----------
-    cmap : The matplotlib colormap to be altered
-    start : Offset from lowest point in the colormap's range.
-      Defaults to 0.0 (no lower ofset). Should be between
-      0.0 and `midpoint`.
-    midpoint : The new center of the colormap. Defaults to
-      0.5 (no shift). Should be between 0.0 and 1.0. In
-      general, this should be  1 - vmax/(vmax + abs(vmin))
-      For example if your data range from -15.0 to +5.0 and
-      you want the center of the colormap at 0.0, `midpoint`
-      should be set to  1 - 5/(5 + 15)) or 0.75
-    stop : Offset from highets point in the colormap's range.
-      Defaults to 1.0 (no upper ofset). Should be between
-      `midpoint` and 1.0.
+    cmap :
+        The matplotlib colormap to be altered
+    start :
+        Offset from lowest point in the colormap's range.
+        Defaults to 0.0 (no lower ofset). Should be between
+        0.0 and `midpoint`.
+    midpoint :
+        The new center of the colormap. Defaults to
+        0.5 (no shift). Should be between 0.0 and 1.0. In
+        general, this should be  1 - vmax/(vmax + abs(vmin))
+        For example if your data range from -15.0 to +5.0 and
+        you want the center of the colormap at 0.0, `midpoint`
+        should be set to  1 - 5/(5 + 15)) or 0.75
+    stop :
+        Offset from highets point in the colormap's range.
+        Defaults to 1.0 (no upper ofset). Should be between
+        `midpoint` and 1.0.
 
     Returns
     -------
-    new_cmap : A new colormap that has been shifted.
+    new_cmap :
+        A new colormap that has been shifted.
     """
 
     import matplotlib as mpl
@@ -46,7 +50,7 @@ def shift_colormap(cmap, start=0, midpoint=0.5, stop=1.0, name="shiftedcmap"):
         ]
     )
 
-    for ri, si in zip(reg_index, shift_index):
+    for ri, si in zip(reg_index, shift_index, strict=True):
         r, g, b, a = cmap(ri)
 
         cdict["red"].append((si, r, r))
@@ -62,19 +66,25 @@ def shift_colormap(cmap, start=0, midpoint=0.5, stop=1.0, name="shiftedcmap"):
 
 @requires("matplotlib")
 def truncate_colormap(cmap, minval=0.0, maxval=1.0, n=100):
-    """
-    Function to truncate a colormap by selecting a subset of the original colormap's values
+    """Function to truncate a colormap by selecting
+    a subset of the original colormap's values
 
     Parameters
     ----------
-    cmap : Mmatplotlib colormap to be altered
-    minval : Minimum value of the original colormap to include in the truncated colormap
-    maxval : Maximum value of the original colormap to include in the truncated colormap
-    n : Number of intervals between the min and max values for the gradient of the truncated colormap
+    cmap :
+        Matplotlib colormap to be altered
+    minval :
+        Minimum value of the original colormap to include in the truncated colormap
+    maxval :
+        Maximum value of the original colormap to include in the truncated colormap
+    n :
+        Number of intervals between the min and max values
+        for the gradient of the truncated colormap
 
     Returns
     -------
-    new_cmap : A new colormap that has been shifted.
+    new_cmap :
+        A new colormap that has been shifted.
     """
 
     import matplotlib as mpl
@@ -106,28 +116,28 @@ def compare_surfaces(
 
     Parameters
     ----------
-    data   : pandas or geopandas Dataframe
-             gwr/mgwr results
-    var1   : string
-             name of gwr parameter estimate column in frame
-    var2   : string
-             name of mgwr parameter estimate column in frame
-    gwr_t  : string
-             name of gwr t-values column in frame associated with var1
+    data : pandas.DataFrame or geopandas.GeoDataframe
+        gwr/mgwr results
+    var1 : str
+        name of gwr parameter estimate column in frame
+    var2 : str
+        name of mgwr parameter estimate column in frame
+    gwr_t : str
+        name of gwr t-values column in frame associated with var1
     gwr_bw : float
-             bandwidth for gwr model for var1
-    mgwr_t : string
-             name of mgwr t-values column in frame associated with var2
+        bandwidth for gwr model for var1
+    mgwr_t : str
+        name of mgwr t-values column in frame associated with var2
     mgwr_bw: float
-             bandwidth for mgwr model for var2
-    name   : string
-             common variable name to use for title
-    kwargs1:
-             additional plotting arguments for gwr surface
-    kwargs2:
-             additional plotting arguments for mgwr surface
-    savefig: string, optional
-             path to save the figure. Default is None. Not to save figure.
+        bandwidth for mgwr model for var2
+    name : str
+        common variable name to use for title
+    kwargs1 :
+        additional plotting arguments for gwr surface
+    kwargs2 :
+        additional plotting arguments for mgwr surface
+    savefig : str, optional
+        path to save the figure. Default is None. Not to save figure.
     """
     import matplotlib.pyplot as plt
 
@@ -154,13 +164,15 @@ def compare_surfaces(
     # If all values are positive use the positive half of the colormap
     elif (vmin > 0) & (vmax > 0):
         cmap = truncate_colormap(cmap, 0.5, 1.0)
-    # Otherwise, there are positive and negative values so the colormap so zero is the midpoint
+    # Otherwise, there are positive and negative values
+    # so the colormap so zero is the midpoint
     else:
         cmap = shift_colormap(
             cmap, start=0.0, midpoint=1 - vmax / (vmax + abs(vmin)), stop=1.0
         )
 
-    # Create scalar mappable for colorbar and stretch colormap across range of data values
+    # Create scalar mappable for colorbar
+    # and stretch colormap across range of data values
     sm = plt.cm.ScalarMappable(cmap=cmap, norm=plt.Normalize(vmin=vmin, vmax=vmax))
 
     # Plot GWR parameters
