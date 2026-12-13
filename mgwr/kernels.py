@@ -2,7 +2,6 @@
 
 __author__ = "Taylor Oshan tayoshan@gmail.com"
 
-import warnings
 
 import numpy as np
 
@@ -53,17 +52,10 @@ class Kernel:
         fixed=True,
         function="triangular",
         eps=1.0000001,
-        ids=None,  # noqa: ARG002  -- Unused method parameter
+        ids=None,
         points=None,
         spherical=False,
     ):
-
-        if ids is not None:
-            warnings.warn(
-                "The 'ids' parameter is not used and will be removed.",
-                FutureWarning,
-                stacklevel=2,
-            )
 
         if points is None:
             self.dvec = local_cdist(data[i], data, spherical).reshape(-1)
