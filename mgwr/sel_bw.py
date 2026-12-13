@@ -19,7 +19,7 @@ from .search import equal_interval, golden_section, multi_bw
 get_diag = {"AICc": get_AICc, "AIC": get_AIC, "BIC": get_BIC, "CV": get_CV}
 
 
-class Sel_BW(object):
+class Sel_BW:
     """
     Select bandwidth for kernel
 

@@ -1331,7 +1331,7 @@ class GWRResults(GLMResults):
         return None
 
 
-class GWRResultsLite(object):
+class GWRResultsLite:
     """
     Lightweight GWR that computes the minimum diagnostics needed for bandwidth
     selection.
