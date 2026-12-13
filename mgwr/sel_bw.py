@@ -513,18 +513,9 @@ class Sel_BW:
         )
 
     def _init_section(self, X_glob, X_loc, coords, constant):
-        if len(X_glob) > 0:
-            n_glob = X_glob.shape[1]
-        else:
-            n_glob = 0
-        if len(X_loc) > 0:
-            n_loc = X_loc.shape[1]
-        else:
-            n_loc = 0
-        if constant:
-            n_vars = n_glob + n_loc + 1
-        else:
-            n_vars = n_glob + n_loc
+        n_glob = X_glob.shape[1] if len(X_glob) > 0 else 0
+        n_loc = X_loc.shape[1] if len(X_loc) > 0 else 0
+        n_vars = n_glob + n_loc + 1 if constant else n_glob + n_loc
         n = np.array(coords).shape[0]
 
         if self.int_score:

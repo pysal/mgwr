@@ -383,10 +383,7 @@ class GWR(GLM):
             )
 
         if solve.lower() == "iwls":
-            if self.points is None:
-                m = self.y.shape[0]
-            else:
-                m = self.points.shape[0]
+            m = self.y.shape[0] if self.points is None else self.points.shape[0]
 
             rslt = Parallel(n_jobs=self.n_jobs)(
                 delayed(self._local_fit)(i) for i in range(m)
@@ -402,10 +399,7 @@ class GWR(GLM):
             else:
                 predy = np.array(rslt_list[2]).reshape(-1, 1)
                 w = np.array(rslt_list[-4]).reshape(-1, 1)
-                if self.hat_matrix:
-                    s = np.array(rslt_list[-3])
-                else:
-                    s = None
+                s = np.array(rslt_list[-3]) if self.hat_matrix else None
                 tr_sts = np.sum(np.array(rslt_list[-2]))
                 cct = np.array(rslt_list[-1])
                 return GWRResults(
@@ -701,10 +695,7 @@ class GWRResults(GLMResults):
 
     @cache_readonly
     def scale(self, scale=None):
-        if isinstance(self.family, Gaussian):
-            scale = self.sigma2
-        else:
-            scale = 1.0
+        scale = self.sigma2 if isinstance(self.family, Gaussian) else 1.0
         return scale
 
     def cov_params(self, cov, exog_scale=None):
@@ -754,10 +745,7 @@ class GWRResults(GLMResults):
         """
         weighted mean of y
         """
-        if self.model.points is not None:
-            n = len(self.model.points)
-        else:
-            n = self.n
+        n = len(self.model.points) if self.model.points is not None else self.n
         off = self.offset.reshape((-1, 1))
         arr_ybar = np.zeros(shape=(self.n, 1))
         for i in range(n):
@@ -777,10 +765,7 @@ class GWRResults(GLMResults):
         relationships.
 
         """
-        if self.model.points is not None:
-            n = len(self.model.points)
-        else:
-            n = self.n
+        n = len(self.model.points) if self.model.points is not None else self.n
         tss = np.zeros(shape=(n, 1))
         for i in range(n):
             tss[i] = np.sum(
@@ -1737,10 +1722,7 @@ class MGWR(GWR):
         cct = np.sum(np.array(rslt_list[1]), axis=0)
 
         w = np.ones(self.n)
-        if self.hat_matrix:
-            r = np.hstack(rslt_list[2])
-        else:
-            r = None
+        r = np.hstack(rslt_list[2]) if self.hat_matrix else None
         return MGWRResults(self, params, predy, cct, enp_j, w, r, self.name_x)
 
     def exact_fit(self):
