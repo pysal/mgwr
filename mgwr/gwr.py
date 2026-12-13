@@ -285,10 +285,6 @@ class GWR(GLM):
 
         if isinstance(self.family, Gaussian):
             betas, inv_xtx_xt = _compute_betas_gwr(self.y, self.X, wi)
-            predy = np.dot(self.X[i], betas)[0]
-            resid = self.y[i] - predy
-            influ = np.dot(self.X[i], inv_xtx_xt[:, i])
-            w = 1
 
         elif isinstance(self.family, (Poisson, Binomial)):
             rslt = iwls(
@@ -303,16 +299,31 @@ class GWR(GLM):
                 wi=wi,
             )
             inv_xtx_xt = rslt[5]
-            w = rslt[3][i][0]
-            influ = np.dot(self.X[i], inv_xtx_xt[:, i]) * w
-            predy = rslt[1][i]
-            resid = self.y[i] - predy
             betas = rslt[0]
+
+        if self.points is None:
+            row = self.X[i]
+            if isinstance(self.family, Gaussian):
+                predy = np.dot(row, betas)[0]
+                w = 1
+            else:
+                predy = rslt[1][i]
+                w = rslt[3][i][0]
+            influ = np.dot(row, inv_xtx_xt[:, i]) * w
+            resid = self.y[i] - predy
+        else:
+            # The prediction grid need not match the calibration data in size
+            # or order. There is no observed response or hat diagonal at a new site.
+            row = self.P[i]
+            mu = self.family.fitted(np.dot(row, betas))
+            predy = mu[0]
+            w = np.sqrt(self.family.weights(mu)[0])
+            resid = influ = np.nan
 
         if self.fit_params["lite"]:
             return influ, resid, predy, betas.reshape(-1)
         else:
-            si = np.dot(self.X[i], inv_xtx_xt).reshape(-1)
+            si = np.dot(row, inv_xtx_xt).reshape(-1)
             tr_sts_i = np.sum(si * si * w * w)
             cct = np.diag(np.dot(inv_xtx_xt, inv_xtx_xt.T)).reshape(-1)
             if not self.hat_matrix:
