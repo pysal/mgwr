@@ -86,14 +86,15 @@ class GWR(GLM):
                     True for shperical coordinates (long-lat),
                     False for projected coordinates (defalut).
     hat_matrix    : boolean
-                    True to store full n by n hat matrix,
-                    False to not store full hat matrix to minimize memory footprint (defalut).
+        True to store full n by n hat matrix,
+        False to not store full hat matrix to minimize memory footprint (defalut).
 
     name_x        : list of strings
                     Names of independent variables for use in output
 
     n_jobs        : integer
-                    The number of jobs (default -1) to run in parallel. -1 means using all processors.
+        The number of jobs (default -1) to run in parallel.
+        -1 means using all processors.
 
 
     Attributes
@@ -150,8 +151,8 @@ class GWR(GLM):
                     False for projected coordinates (defalut).
 
     hat_matrix    : boolean
-                    True to store full n by n hat matrix,
-                    False to not store full hat matrix to minimize memory footprint (defalut).
+        True to store full n by n hat matrix,
+        False to not store full hat matrix to minimize memory footprint (defalut).
 
     n             : integer
                     number of observations
@@ -376,7 +377,8 @@ class GWR(GLM):
 
         if pool:
             warnings.warn(
-                "The pool parameter is no longer used and will have no effect; parallelization is default and implemented using joblib instead.",
+                "The pool parameter is no longer used and will have no effect; "
+                "parallelization is default and implemented using joblib instead.",
                 RuntimeWarning,
                 stacklevel=2,
             )
@@ -432,8 +434,8 @@ class GWR(GLM):
                         which estimates a model using points from "coords"; if
                         given it must be n*1 where n is the length of coords
         fit_params    : dict
-                        key-value pairs of parameters that will be passed into fit
-                        method to define estimation routine; see fit method for more details
+            key-value pairs of parameters that will be passed into fit
+            method to define estimation routine; see fit method for more details
 
         """
         if (exog_scale is None) & (exog_resid is None):
@@ -929,11 +931,12 @@ class GWRResults(GLMResults):
     @cache_readonly
     def adj_alpha(self):
         """
-        Corrected alpha (critical) values to account for multiple testing during hypothesis
-        testing. Includes corrected value for 90% (.1), 95% (.05), and 99%
+        Corrected alpha (critical) values to account for multiple testing during
+        hypothesis testing. Includes corrected value for 90% (.1), 95% (.05), and 99%
         (.01) confidence levels. Correction comes from:
 
-        :cite:`Silva:2016` : da Silva, A. R., & Fotheringham, A. S. (2015). The Multiple Testing Issue in
+        :cite:`Silva:2016` :
+        da Silva, A. R., & Fotheringham, A. S. (2015). The Multiple Testing Issue in
         Geographically Weighted Regression. Geographical Analysis.
 
         """
@@ -1134,7 +1137,8 @@ class GWRResults(GLMResults):
         except ImportError:
             return
 
-        # Get AICcs and associated bw from the last iteration of back-fitting and make a DataFrame
+        # Get AICcs and associated bw from the
+        # last iteration of back-fitting and make a DataFrame
         aiccs = pd.DataFrame(
             list(zip(*selector.sel_hist, strict=True))[1], columns=["aicc"]
         )
@@ -1536,8 +1540,9 @@ class MGWR(GWR):
     name_x        : list of strings
                     Names of independent variables for use in output
 
-    n_jobs        : integer
-                    The number of jobs (default 1) to run in parallel. -1 means using all processors.
+    n_jobs : integer
+        The number of jobs (default 1) to run in parallel.
+        -1 means using all processors.
 
     Examples
     --------
@@ -1559,7 +1564,9 @@ class MGWR(GWR):
     >>> selector = Sel_BW(coords, y, X, multi=True)
     >>> selector.search(multi_bw_min=[2])
     array([ 92., 101., 136., 158.])
-    >>> model = MGWR(coords, y, X, selector, fixed=False, kernel='bisquare', sigma2_v1=True)
+    >>> model = MGWR(
+    ...     coords, y, X, selector, fixed=False, kernel='bisquare', sigma2_v1=True,
+    ... )
     >>> results = model.fit()
     >>> print(results.params.shape)
     (159, 4)
@@ -1813,8 +1820,8 @@ class MGWRResults(GWRResults):
     S                   : array
                           n*n, model hat matrix (if MGWR(hat_matrix=True))
 
-    R                   : array
-                          n*n*k, covariate-specific hat matrices (if MGWR(hat_matrix=True))
+    R : array
+        n*n*k, covariate-specific hat matrices (if MGWR(hat_matrix=True))
 
     CCT                 : array
                           n*k, scaled variance-covariance matrix
@@ -1881,8 +1888,8 @@ class MGWRResults(GWRResults):
     S                   : array
                           n*n, model hat matrix (if MGWR(hat_matrix=True))
 
-    R                   : array
-                          n*n*k, covariate-specific hat matrices (if MGWR(hat_matrix=True))
+    R : array
+     n*n*k, covariate-specific hat matrices (if MGWR(hat_matrix=True))
 
     CCT                 : array
                           n*k, scaled variance-covariance matrix
@@ -1990,11 +1997,12 @@ class MGWRResults(GWRResults):
     @cache_readonly
     def adj_alpha_j(self):
         """
-        Corrected alpha (critical) values to account for multiple testing during hypothesis
-        testing. Includes corrected value for 90% (.1), 95% (.05), and 99%
+        Corrected alpha (critical) values to account for multiple testing during
+        hypothesis testing. Includes corrected value for 90% (.1), 95% (.05), and 99%
         (.01) confidence levels. Correction comes from:
 
-        :cite:`Silva:2016` : da Silva, A. R., & Fotheringham, A. S. (2015). The Multiple Testing Issue in
+        :cite:`Silva:2016` :
+        da Silva, A. R., & Fotheringham, A. S. (2015). The Multiple Testing Issue in
         Geographically Weighted Regression. Geographical Analysis.
 
         """
@@ -2110,7 +2118,8 @@ class MGWRResults(GWRResults):
             return
 
         for j in range(self.k):
-            # Get AICcs and associated bw from the last iteration of back-fitting and make a DataFrame
+            # Get AICcs and associated bw from the last
+            # iteration of back-fitting and make a DataFrame
             aiccs = pd.DataFrame(
                 list(zip(*selector.sel_hist[-self.k + j], strict=True))[1],
                 columns=["aicc"],

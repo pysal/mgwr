@@ -15,7 +15,8 @@ def golden_section(
 
     Method: p212, 9.6.4
 
-    :cite:`fotheringham_geographically_2002`: Fotheringham, A. S., Brunsdon, C., & Charlton, M. (2002).
+    :cite:`fotheringham_geographically_2002`:
+    Fotheringham, A. S., Brunsdon, C., & Charlton, M. (2002).
     Geographically weighted regression: the analysis of spatially varying relationships.
 
     Parameters
@@ -259,7 +260,8 @@ def multi_bw(
             bw_class = bw_func(temp_y, temp_x)
 
             if bw_stable_counter >= bws_same_times:
-                # If in backfitting, all bws not changing in bws_same_times (default 5) iterations
+                # If in backfitting, all bws not changing
+                # in bws_same_times (default 5) iterations
                 bw = bws[j]
             else:
                 bw = sel_func(bw_class, multi_bw_min[j], multi_bw_max[j])
