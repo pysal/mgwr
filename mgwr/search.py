@@ -1,3 +1,4 @@
+# ruff: noqa: UP030 - Use implicit references for positional format fields
 # ruff: noqa: UP032 - Use f-string instead of `format` call
 
 # Bandwidth optimization methods
