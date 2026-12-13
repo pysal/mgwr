@@ -185,7 +185,7 @@ class Sel_BW:
         y,
         X_loc,
         X_glob=None,
-        family=Gaussian(),
+        family=Gaussian(),  # noqa: B008 - function call parameter defaults
         offset=None,
         kernel="bisquare",
         fixed=False,

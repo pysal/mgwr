@@ -224,7 +224,7 @@ class GWR(GLM):
         y,
         X,
         bw,
-        family=Gaussian(),
+        family=Gaussian(),  # noqa: B008 - function call parameter defaults
         offset=None,
         sigma2_v1=True,
         kernel="bisquare",
