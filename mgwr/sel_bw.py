@@ -7,7 +7,7 @@ __author__ = "Taylor Oshan Tayoshan@gmail.com"
 import warnings
 
 import numpy as np
-import spreg.user_output as USER
+import spreg.user_output as user
 from scipy.optimize import minimize_scalar
 from spglm.family import Gaussian
 
@@ -428,7 +428,7 @@ class Sel_BW:
     def _mbw(self):
         y = self.y
         if self.constant:
-            x, keep_x, warn = USER.check_constant(self.X_loc)
+            x, keep_x, warn = user.check_constant(self.X_loc)
         else:
             x = self.X_loc
         n, k = x.shape
