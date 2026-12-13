@@ -1,6 +1,9 @@
+# ruff: noqa: UP031  - Use format specifiers instead of percent format
+
 import numpy as np
-from spglm.family import Gaussian, Binomial, Poisson
+from spglm.family import Gaussian
 from spglm.glm import GLM
+
 from .diagnostics import get_AICc
 
 

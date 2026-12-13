@@ -4,63 +4,65 @@
 
 __author__ = "Taylor Oshan Tayoshan@gmail.com"
 
-import spreg.user_output as USER
 import warnings
+
 import numpy as np
-from scipy.spatial.distance import pdist
+import spreg.user_output as user
 from scipy.optimize import minimize_scalar
-from spglm.family import Gaussian, Poisson, Binomial
-from .kernels import Kernel, local_cdist
+from spglm.family import Gaussian
+
+from .diagnostics import get_AIC, get_AICc, get_BIC, get_CV
 from .gwr import GWR
-from .search import golden_section, equal_interval, multi_bw
-from .diagnostics import get_AICc, get_AIC, get_BIC, get_CV
+from .kernels import local_cdist
+from .search import equal_interval, golden_section, multi_bw
 
-getDiag = {"AICc": get_AICc, "AIC": get_AIC, "BIC": get_BIC, "CV": get_CV}
+get_diag = {"AICc": get_AICc, "AIC": get_AIC, "BIC": get_BIC, "CV": get_CV}
 
 
-class Sel_BW(object):
+class Sel_BW:
     """
     Select bandwidth for kernel
 
     Methods: p211 - p213, bandwidth selection
 
-    :cite:`fotheringham_geographically_2002`: Fotheringham, A. S., Brunsdon, C., & Charlton, M. (2002).
+    :cite:`fotheringham_geographically_2002`:
+    Fotheringham, A. S., Brunsdon, C., & Charlton, M. (2002).
     Geographically weighted regression: the analysis of spatially varying relationships.
 
     Parameters
     ----------
-    y              : array
-                     n*1, dependent variable.
-    X_glob         : array
-                     n*k1, fixed independent variable.
-    X_loc          : array
-                     n*k2, local independent variable, including constant.
-    coords         : list of tuples
-                     (x,y) of points used in bandwidth selection
-    family         : family object/instance, optional
-                     underlying probability model: Gaussian(), Poisson(),
-                     Binomial(). Default is Gaussian().
-    offset         : array
-                     n*1, the offset variable at the ith location. For Poisson model
-                     this term is often the size of the population at risk or
-                     the expected size of the outcome in spatial epidemiology
-                     Default is None where Ni becomes 1.0 for all locations
-    kernel         : string, optional
-                     kernel function: 'gaussian', 'bisquare', 'exponential'.
-                     Default is 'bisquare'.
-    fixed          : boolean
-                     True for fixed bandwidth and False for adaptive (NN)
-    multi          : True for multiple (covaraite-specific) bandwidths
-                     False for a traditional (same for  all covariates)
-                     bandwdith; defualt is False.
-    constant       : boolean
-                     True to include intercept (default) in model and False to exclude
-                     intercept.
-    spherical      : boolean
-                     True for shperical coordinates (long-lat),
-                     False for projected coordinates (defalut).
-    n_jobs         : integer
-                     The number of jobs (default -1) to run in parallel. -1 means using all processors.
+    y : array
+        n*1, dependent variable.
+    X_glob : array
+        n*k1, fixed independent variable.
+    X_loc : array
+        n*k2, local independent variable, including constant.
+    coords : list of tuples
+        (x,y) of points used in bandwidth selection
+    family : family object/instance, optional
+        underlying probability model: Gaussian(), Poisson(),
+        Binomial(). Default is Gaussian().
+    offset : array
+        n*1, the offset variable at the ith location. For Poisson model
+        this term is often the size of the population at risk or
+        the expected size of the outcome in spatial epidemiology
+        Default is None where Ni becomes 1.0 for all locations
+    kernel : str, optional
+        kernel function: 'gaussian', 'bisquare', 'exponential'. Default is 'bisquare'.
+    fixed : bool
+        True for fixed bandwidth and False for adaptive (NN)
+    multi : bool
+        True for multiple (covaraite-specific) bandwidths
+        False for a traditional (same for  all covariates)
+        bandwdith; defualt is False.
+    constant : bool
+        True to include intercept (default) in model and False to exclude intercept.
+    spherical : bool
+        True for shperical coordinates (long-lat),
+        False for projected coordinates (defalut).
+    n_jobs : int
+        The number of jobs (default -1) to run in parallel.
+        -1 means using all processors.
 
     Attributes
     ----------
@@ -169,7 +171,9 @@ class Sel_BW(object):
     Interval AICc - fixed bisquare
 
     >>> sel = Sel_BW(coords, y, X, fixed=True)
-    >>> bw = sel.search(search_method='interval', bw_min=211001.0, bw_max=211035.0, interval=2)
+    >>> bw = sel.search(
+    ...     search_method='interval', bw_min=211001.0, bw_max=211035.0, interval=2,
+    ... )
     >>> print(bw)
     211025.0
 
@@ -181,7 +185,7 @@ class Sel_BW(object):
         y,
         X_loc,
         X_glob=None,
-        family=Gaussian(),
+        family=Gaussian(),  # noqa: B008 - function call parameter defaults
         offset=None,
         kernel="bisquare",
         fixed=False,
@@ -224,8 +228,8 @@ class Sel_BW(object):
         tol_multi=1.0e-5,
         rss_score=False,
         max_iter_multi=200,
-        multi_bw_min=[None],
-        multi_bw_max=[None],
+        multi_bw_min=[None],  # noqa: B006 – mutable for parameter default
+        multi_bw_max=[None],  # noqa: B006 – mutable for parameter default
         bws_same_times=5,
         verbose=False,
         pool=None,
@@ -236,56 +240,59 @@ class Sel_BW(object):
 
         Parameters
         ----------
-        criterion      : string
-                         bw selection criterion: 'AICc', 'AIC', 'BIC', 'CV'
-        search_method  : string
-                         bw search method: 'golden_section', 'interval', 'scipy'
-        bw_min         : float
-                         min value used in bandwidth search
-        bw_max         : float
-                         max value used in bandwidth search
-        multi_bw_min   : list
-                         min values used for each covariate in mgwr bandwidth search.
-                         Must be either a single value or have one value for
-                         each covariate including the intercept
-        multi_bw_max   : list
-                         max values used for each covariate in mgwr bandwidth
-                         search. Must be either a single value or have one value
-                         for each covariate including the intercept
-        interval       : float
-                         interval increment used in interval search
-        tol            : float
-                         tolerance used to determine convergence
-        max_iter       : integer
-                         max iterations if no convergence to tol
-        init_multi     : float
-                         None (default) to initialize MGWR with a bandwidth
-                         derived from GWR. Otherwise this option will choose the
-                         bandwidth to initialize MGWR with.
-        tol_multi      : convergence tolerence for the multiple bandwidth
-                         backfitting algorithm; a larger tolerance may stop the
-                         algorith faster though it may result in a less optimal
-                         model
-        max_iter_multi : max iterations if no convergence to tol for multiple
-                         bandwidth backfitting algorithm
-        rss_score      : True to use the residual sum of sqaures to evaluate
-                         each iteration of the multiple bandwidth backfitting
-                         routine and False to use a smooth function; default is
-                         False
-        bws_same_times : If bandwidths keep the same between iterations for
-                         bws_same_times (default 5) in backfitting, then use the
-                         current set of bandwidths as final bandwidths.
-        verbose        : Boolean
-                         If true, bandwidth searching history is printed out; default is False.
-        pool          : None, deprecated and not used.
+        criterion : str
+            bw selection criterion: 'AICc', 'AIC', 'BIC', 'CV'
+        search_method : str
+            bw search method: 'golden_section', 'interval', 'scipy'
+        bw_min : float
+            min value used in bandwidth search
+        bw_max : float
+            max value used in bandwidth search
+        multi_bw_min : list
+            min values used for each covariate in mgwr bandwidth search.
+            Must be either a single value or have one value for
+            each covariate including the intercept
+        multi_bw_max : list
+            max values used for each covariate in mgwr bandwidth
+            search. Must be either a single value or have one value
+            for each covariate including the intercept
+        interval : float
+            interval increment used in interval search
+        tol : float
+            tolerance used to determine convergence
+        max_iter : int
+            max iterations if no convergence to tol
+        init_multi : float
+            None (default) to initialize MGWR with a bandwidth
+            derived from GWR. Otherwise this option will choose the
+            bandwidth to initialize MGWR with.
+        tol_multi : float
+            convergence tolerence for the multiple bandwidth
+            backfitting algorithm; a larger tolerance may stop the
+            algorith faster though it may result in a less optimalmodel
+        max_iter_multi : int
+            max iterations if no convergence to tol for multiple
+            bandwidth backfitting algorithm
+        rss_score : bool
+            True to use the residual sum of sqaures to evaluate
+            each iteration of the multiple bandwidth backfitting
+            routine and False to use a smooth function; default is False
+        bws_same_times : int
+            If bandwidths keep the same between iterations for
+            bws_same_times (default 5) in backfitting, then use the
+            current set of bandwidths as final bandwidths.
+        verbose : bool
+            If true, bandwidth searching history is printed out; default is False.
+        pool : None
+            deprecated and not used.
 
         Returns
         -------
-        bw             : scalar or array
-                         optimal bandwidth value or values; returns scalar for
-                         multi=False and array for multi=True; ordering of bandwidths
-                         matches the ordering of the covariates (columns) of the
-                         designs matrix, X
+        bw : scalar or array
+            optimal bandwidth value or values; returns scalar for
+            multi=False and array for multi=True; ordering of bandwidths
+            matches the ordering of the covariates (columns) of the
+            designs matrix, X
         """
         k = self.X_loc.shape[1]
         if self.constant:  # k is the number of covariates
@@ -321,7 +328,8 @@ class Sel_BW(object):
 
         if pool:
             warnings.warn(
-                "The pool parameter is no longer used and will have no effect; parallelization is default and implemented using joblib instead.",
+                "The pool parameter is no longer used and will have no effect; "
+                "parallelization is default and implemented using joblib instead.",
                 RuntimeWarning,
                 stacklevel=2,
             )
@@ -356,7 +364,7 @@ class Sel_BW(object):
         return self.bw[0]
 
     def _bw(self):
-        gwr_func = lambda bw: getDiag[self.criterion](
+        gwr_func = lambda bw: get_diag[self.criterion](  # noqa: E731 - `lambda` vs. `def`
             GWR(
                 self.coords,
                 self.y,
@@ -405,7 +413,8 @@ class Sel_BW(object):
             )
             if self.bw_min == self.bw_max:
                 raise Exception(
-                    "Maximum bandwidth and minimum bandwidth must be distinct for scipy optimizer."
+                    "Maximum bandwidth and minimum bandwidth "
+                    "must be distinct for scipy optimizer."
                 )
             self._optimize_result = minimize_scalar(
                 gwr_func, bounds=(self.bw_min, self.bw_max), method="bounded"
@@ -419,7 +428,7 @@ class Sel_BW(object):
     def _mbw(self):
         y = self.y
         if self.constant:
-            x, keep_x, warn = USER.check_constant(self.X_loc)
+            x, keep_x, warn = user.check_constant(self.X_loc)
         else:
             x = self.X_loc
         n, k = x.shape
@@ -504,18 +513,9 @@ class Sel_BW(object):
         )
 
     def _init_section(self, X_glob, X_loc, coords, constant):
-        if len(X_glob) > 0:
-            n_glob = X_glob.shape[1]
-        else:
-            n_glob = 0
-        if len(X_loc) > 0:
-            n_loc = X_loc.shape[1]
-        else:
-            n_loc = 0
-        if constant:
-            n_vars = n_glob + n_loc + 1
-        else:
-            n_vars = n_glob + n_loc
+        n_glob = X_glob.shape[1] if len(X_glob) > 0 else 0
+        n_loc = X_loc.shape[1] if len(X_loc) > 0 else 0
+        n_vars = n_glob + n_loc + 1 if constant else n_glob + n_loc
         n = np.array(coords).shape[0]
 
         if self.int_score:

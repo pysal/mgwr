@@ -1,9 +1,13 @@
+# ruff: noqa: UP030 - Use implicit references for positional format fields
+# ruff: noqa: UP032 - Use f-string instead of `format` call
+
 # Bandwidth optimization methods
 
 __author__ = "Taylor Oshan"
 
-import numpy as np
 from copy import deepcopy
+
+import numpy as np
 
 
 def golden_section(
@@ -14,7 +18,8 @@ def golden_section(
 
     Method: p212, 9.6.4
 
-    :cite:`fotheringham_geographically_2002`: Fotheringham, A. S., Brunsdon, C., & Charlton, M. (2002).
+    :cite:`fotheringham_geographically_2002`:
+    Fotheringham, A. S., Brunsdon, C., & Charlton, M. (2002).
     Geographically weighted regression: the analysis of spatially varying relationships.
 
     Parameters
@@ -55,18 +60,18 @@ def golden_section(
     diff = 1.0e9
     iters = 0
     output = []
-    dict = {}
+    dict_tmp = {}
     while np.abs(diff) > tol and iters < max_iter and a != np.inf:
         iters += 1
         if int_score:
             b = np.round(b)
             d = np.round(d)
 
-        if b in dict:
-            score_b = dict[b]
+        if b in dict_tmp:
+            score_b = dict_tmp[b]
         else:
             score_b = function(b)
-            dict[b] = score_b
+            dict_tmp[b] = score_b
             if verbose:
                 print(
                     "Bandwidth: ",
@@ -75,11 +80,11 @@ def golden_section(
                     "{0:.2f}".format(score_b[0]),
                 )
 
-        if d in dict:
-            score_d = dict[d]
+        if d in dict_tmp:
+            score_d = dict_tmp[d]
         else:
             score_d = function(d)
-            dict[d] = score_d
+            dict_tmp[d] = score_d
             if verbose:
                 print(
                     "Bandwidth: ",
@@ -258,7 +263,8 @@ def multi_bw(
             bw_class = bw_func(temp_y, temp_x)
 
             if bw_stable_counter >= bws_same_times:
-                # If in backfitting, all bws not changing in bws_same_times (default 5) iterations
+                # If in backfitting, all bws not changing
+                # in bws_same_times (default 5) iterations
                 bw = bws[j]
             else:
                 bw = sel_func(bw_class, multi_bw_min[j], multi_bw_max[j])

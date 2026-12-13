@@ -4,21 +4,24 @@ __author__ = "Taylor Oshan Tayoshan@gmail.com"
 
 import copy
 import os
-from typing import Optional
 import warnings
-import numpy as np
-import numpy.linalg as la
-from scipy.stats import t
-from scipy.special import factorial
 from itertools import combinations as combo
-from spglm.family import Gaussian, Binomial, Poisson
-from spglm.glm import GLM, GLMResults
-from spglm.iwls import iwls, _compute_betas_gwr
-from spglm.utils import cache_readonly
+
+import numpy as np
 from joblib import Parallel, delayed
-from .diagnostics import get_AIC, get_AICc, get_BIC, corr
-from .kernels import *
-from .summary import *
+from scipy.stats import t
+from spglm.family import Binomial, Gaussian, Poisson
+from spglm.glm import GLM, GLMResults
+from spglm.iwls import _compute_betas_gwr, iwls
+from spglm.utils import cache_readonly
+
+from .diagnostics import corr, get_AIC, get_AICc, get_BIC
+from .kernels import Kernel
+from .summary import (
+    summaryGLM,
+    summaryMGWR,
+    summaryModel,
+)
 
 
 class GWR(GLM):
@@ -82,14 +85,15 @@ class GWR(GLM):
                     True for shperical coordinates (long-lat),
                     False for projected coordinates (defalut).
     hat_matrix    : boolean
-                    True to store full n by n hat matrix,
-                    False to not store full hat matrix to minimize memory footprint (defalut).
+        True to store full n by n hat matrix,
+        False to not store full hat matrix to minimize memory footprint (defalut).
 
     name_x        : list of strings
                     Names of independent variables for use in output
 
     n_jobs        : integer
-                    The number of jobs (default -1) to run in parallel. -1 means using all processors.
+        The number of jobs (default -1) to run in parallel.
+        -1 means using all processors.
 
 
     Attributes
@@ -146,8 +150,8 @@ class GWR(GLM):
                     False for projected coordinates (defalut).
 
     hat_matrix    : boolean
-                    True to store full n by n hat matrix,
-                    False to not store full hat matrix to minimize memory footprint (defalut).
+        True to store full n by n hat matrix,
+        False to not store full hat matrix to minimize memory footprint (defalut).
 
     n             : integer
                     number of observations
@@ -220,7 +224,7 @@ class GWR(GLM):
         y,
         X,
         bw,
-        family=Gaussian(),
+        family=Gaussian(),  # noqa: B008 - function call parameter defaults
         offset=None,
         sigma2_v1=True,
         kernel="bisquare",
@@ -259,7 +263,7 @@ class GWR(GLM):
     def _build_wi(self, i, bw):
 
         if bw == np.inf:
-            wi = np.ones((self.n))
+            wi = np.ones(self.n)
             return wi
 
         try:
@@ -372,22 +376,20 @@ class GWR(GLM):
 
         if pool:
             warnings.warn(
-                "The pool parameter is no longer used and will have no effect; parallelization is default and implemented using joblib instead.",
+                "The pool parameter is no longer used and will have no effect; "
+                "parallelization is default and implemented using joblib instead.",
                 RuntimeWarning,
                 stacklevel=2,
             )
 
         if solve.lower() == "iwls":
-            if self.points is None:
-                m = self.y.shape[0]
-            else:
-                m = self.points.shape[0]
+            m = self.y.shape[0] if self.points is None else self.points.shape[0]
 
             rslt = Parallel(n_jobs=self.n_jobs)(
                 delayed(self._local_fit)(i) for i in range(m)
             )
 
-            rslt_list = list(zip(*rslt))
+            rslt_list = list(zip(*rslt, strict=True))
             influ = np.array(rslt_list[0]).reshape(-1, 1)
             resid = np.array(rslt_list[1]).reshape(-1, 1)
             params = np.array(rslt_list[3])
@@ -397,17 +399,21 @@ class GWR(GLM):
             else:
                 predy = np.array(rslt_list[2]).reshape(-1, 1)
                 w = np.array(rslt_list[-4]).reshape(-1, 1)
-                if self.hat_matrix:
-                    s = np.array(rslt_list[-3])
-                else:
-                    s = None
+                s = np.array(rslt_list[-3]) if self.hat_matrix else None
                 tr_sts = np.sum(np.array(rslt_list[-2]))
                 cct = np.array(rslt_list[-1])
                 return GWRResults(
                     self, params, predy, s, cct, influ, tr_sts, w, self.name_x
                 )
 
-    def predict(self, points, P, exog_scale=None, exog_resid=None, fit_params={}):
+    def predict(
+        self,
+        points,
+        P,
+        exog_scale=None,
+        exog_resid=None,
+        fit_params={},  # noqa: B006 – mutable for parameter default
+    ):
         """
         Method that predicts values of the dependent variable at un-sampled
         locations
@@ -428,8 +434,8 @@ class GWR(GLM):
                         which estimates a model using points from "coords"; if
                         given it must be n*1 where n is the length of coords
         fit_params    : dict
-                        key-value pairs of parameters that will be passed into fit
-                        method to define estimation routine; see fit method for more details
+            key-value pairs of parameters that will be passed into fit
+            method to define estimation routine; see fit method for more details
 
         """
         if (exog_scale is None) & (exog_resid is None):
@@ -689,10 +695,7 @@ class GWRResults(GLMResults):
 
     @cache_readonly
     def scale(self, scale=None):
-        if isinstance(self.family, Gaussian):
-            scale = self.sigma2
-        else:
-            scale = 1.0
+        scale = self.sigma2 if isinstance(self.family, Gaussian) else 1.0
         return scale
 
     def cov_params(self, cov, exog_scale=None):
@@ -742,10 +745,7 @@ class GWRResults(GLMResults):
         """
         weighted mean of y
         """
-        if self.model.points is not None:
-            n = len(self.model.points)
-        else:
-            n = self.n
+        n = len(self.model.points) if self.model.points is not None else self.n
         off = self.offset.reshape((-1, 1))
         arr_ybar = np.zeros(shape=(self.n, 1))
         for i in range(n):
@@ -765,10 +765,7 @@ class GWRResults(GLMResults):
         relationships.
 
         """
-        if self.model.points is not None:
-            n = len(self.model.points)
-        else:
-            n = self.n
+        n = len(self.model.points) if self.model.points is not None else self.n
         tss = np.zeros(shape=(n, 1))
         for i in range(n):
             tss[i] = np.sum(
@@ -925,11 +922,12 @@ class GWRResults(GLMResults):
     @cache_readonly
     def adj_alpha(self):
         """
-        Corrected alpha (critical) values to account for multiple testing during hypothesis
-        testing. Includes corrected value for 90% (.1), 95% (.05), and 99%
+        Corrected alpha (critical) values to account for multiple testing during
+        hypothesis testing. Includes corrected value for 90% (.1), 95% (.05), and 99%
         (.01) confidence levels. Correction comes from:
 
-        :cite:`Silva:2016` : da Silva, A. R., & Fotheringham, A. S. (2015). The Multiple Testing Issue in
+        :cite:`Silva:2016` :
+        da Silva, A. R., & Fotheringham, A. S. (2015). The Multiple Testing Issue in
         Geographically Weighted Regression. Geographical Analysis.
 
         """
@@ -1130,9 +1128,12 @@ class GWRResults(GLMResults):
         except ImportError:
             return
 
-        # Get AICcs and associated bw from the last iteration of back-fitting and make a DataFrame
-        aiccs = pd.DataFrame(list(zip(*selector.sel_hist))[1], columns=["aicc"])
-        aiccs["bw"] = list(zip(*selector.sel_hist))[0]
+        # Get AICcs and associated bw from the
+        # last iteration of back-fitting and make a DataFrame
+        aiccs = pd.DataFrame(
+            list(zip(*selector.sel_hist, strict=True))[1], columns=["aicc"]
+        )
+        aiccs["bw"] = list(zip(*selector.sel_hist, strict=True))[0]
         # Sort DataFrame by the AICc values
         aiccs = aiccs.sort_values(by=["aicc"])
         # Calculate delta AICc
@@ -1195,12 +1196,12 @@ class GWRResults(GLMResults):
             if self.model.constant:
                 corr_mati = corr(np.cov(x[:, 1:].T, aweights=wi))
                 vifs_mat[i,] = np.diag(
-                    np.linalg.solve(corr_mati, np.identity((nvar - 1)))
+                    np.linalg.solve(corr_mati, np.identity(nvar - 1))
                 )
 
             else:
                 corr_mati = corr(np.cov(x.T, aweights=wi))
-                vifs_mat[i,] = np.diag(np.linalg.solve(corr_mati, np.identity((nvar))))
+                vifs_mat[i,] = np.diag(np.linalg.solve(corr_mati, np.identity(nvar)))
 
             xw = x * wi.reshape((nrow, 1))
             sxw = np.sqrt(np.sum(xw**2, axis=0))
@@ -1297,7 +1298,7 @@ class GWRResults(GLMResults):
             predictions = np.sum(p * self.params, axis=1).reshape((-1, 1))
         return predictions
 
-    def summary(self, as_str: bool = False) -> Optional[str]:
+    def summary(self, as_str: bool = False) -> str | None:
         """
         Print out GWR summary
 
@@ -1322,7 +1323,7 @@ class GWRResults(GLMResults):
         return None
 
 
-class GWRResultsLite(object):
+class GWRResultsLite:
     """
     Lightweight GWR that computes the minimum diagnostics needed for bandwidth
     selection.
@@ -1530,8 +1531,9 @@ class MGWR(GWR):
     name_x        : list of strings
                     Names of independent variables for use in output
 
-    n_jobs        : integer
-                    The number of jobs (default 1) to run in parallel. -1 means using all processors.
+    n_jobs : integer
+        The number of jobs (default 1) to run in parallel.
+        -1 means using all processors.
 
     Examples
     --------
@@ -1553,7 +1555,9 @@ class MGWR(GWR):
     >>> selector = Sel_BW(coords, y, X, multi=True)
     >>> selector.search(multi_bw_min=[2])
     array([ 92., 101., 136., 158.])
-    >>> model = MGWR(coords, y, X, selector, fixed=False, kernel='bisquare', sigma2_v1=True)
+    >>> model = MGWR(
+    ...     coords, y, X, selector, fixed=False, kernel='bisquare', sigma2_v1=True,
+    ... )
     >>> results = model.fit()
     >>> print(results.params.shape)
     (159, 4)
@@ -1692,7 +1696,8 @@ class MGWR(GWR):
 
         if pool:
             warnings.warn(
-                "The pool parameter is no longer used and will have no effect; parallelization is default and implemented using joblib instead.",
+                "The pool parameter is no longer used and will have no effect; "
+                "parallelization is default and implemented using joblib instead.",
                 RuntimeWarning,
                 stacklevel=2,
             )
@@ -1712,15 +1717,12 @@ class MGWR(GWR):
             desc="Inference",
         )
 
-        rslt_list = list(zip(*rslt))
+        rslt_list = list(zip(*rslt, strict=True))
         enp_j = np.sum(np.array(rslt_list[0]), axis=0)
         cct = np.sum(np.array(rslt_list[1]), axis=0)
 
         w = np.ones(self.n)
-        if self.hat_matrix:
-            r = np.hstack(rslt_list[2])
-        else:
-            r = None
+        r = np.hstack(rslt_list[2]) if self.hat_matrix else None
         return MGWRResults(self, params, predy, cct, enp_j, w, r, self.name_x)
 
     def exact_fit(self):
@@ -1806,8 +1808,8 @@ class MGWRResults(GWRResults):
     S                   : array
                           n*n, model hat matrix (if MGWR(hat_matrix=True))
 
-    R                   : array
-                          n*n*k, covariate-specific hat matrices (if MGWR(hat_matrix=True))
+    R : array
+        n*n*k, covariate-specific hat matrices (if MGWR(hat_matrix=True))
 
     CCT                 : array
                           n*k, scaled variance-covariance matrix
@@ -1874,8 +1876,8 @@ class MGWRResults(GWRResults):
     S                   : array
                           n*n, model hat matrix (if MGWR(hat_matrix=True))
 
-    R                   : array
-                          n*n*k, covariate-specific hat matrices (if MGWR(hat_matrix=True))
+    R : array
+     n*n*k, covariate-specific hat matrices (if MGWR(hat_matrix=True))
 
     CCT                 : array
                           n*k, scaled variance-covariance matrix
@@ -1983,11 +1985,12 @@ class MGWRResults(GWRResults):
     @cache_readonly
     def adj_alpha_j(self):
         """
-        Corrected alpha (critical) values to account for multiple testing during hypothesis
-        testing. Includes corrected value for 90% (.1), 95% (.05), and 99%
+        Corrected alpha (critical) values to account for multiple testing during
+        hypothesis testing. Includes corrected value for 90% (.1), 95% (.05), and 99%
         (.01) confidence levels. Correction comes from:
 
-        :cite:`Silva:2016` : da Silva, A. R., & Fotheringham, A. S. (2015). The Multiple Testing Issue in
+        :cite:`Silva:2016` :
+        da Silva, A. R., & Fotheringham, A. S. (2015). The Multiple Testing Issue in
         Geographically Weighted Regression. Geographical Analysis.
 
         """
@@ -2103,11 +2106,13 @@ class MGWRResults(GWRResults):
             return
 
         for j in range(self.k):
-            # Get AICcs and associated bw from the last iteration of back-fitting and make a DataFrame
+            # Get AICcs and associated bw from the last
+            # iteration of back-fitting and make a DataFrame
             aiccs = pd.DataFrame(
-                list(zip(*selector.sel_hist[-self.k + j]))[1], columns=["aicc"]
+                list(zip(*selector.sel_hist[-self.k + j], strict=True))[1],
+                columns=["aicc"],
             )
-            aiccs["bw"] = list(zip(*selector.sel_hist[-self.k + j]))[0]
+            aiccs["bw"] = list(zip(*selector.sel_hist[-self.k + j], strict=True))[0]
             # Sort DataFrame by the AICc values
             aiccs = aiccs.sort_values(by=["aicc"])
             # Calculate delta AICc
@@ -2145,7 +2150,7 @@ class MGWRResults(GWRResults):
         vdp_pi = np.ndarray((nrow, nvar, nvar))
 
         for i in range(nrow):
-            xw = np.zeros((x.shape))
+            xw = np.zeros(x.shape)
             for j in range(nvar):
                 wi = w[j][i]
                 sw = np.sum(wi)
@@ -2231,7 +2236,7 @@ class MGWRResults(GWRResults):
         p_vals = np.sum(np.array(sds) > init_sd, axis=0) / float(n_iters)
         return p_vals
 
-    def summary(self, as_str: bool = False) -> Optional[str]:
+    def summary(self, as_str: bool = False) -> str | None:
         """
         Print out MGWR summary
 
