@@ -2,8 +2,9 @@
 
 __author__ = "Taylor Oshan"
 
-import numpy as np
 from copy import deepcopy
+
+import numpy as np
 
 
 def golden_section(

@@ -3,13 +3,15 @@ GWR is tested against results from GWR4
 """
 
 import os
+import unittest
+
+import libpysal as ps
 import numpy as np
 from libpysal import io
-import libpysal as ps
-import unittest
-from spglm.family import Poisson
-from ..sel_bw import Sel_BW
 from numpy.testing import assert_allclose
+from spglm.family import Poisson
+
+from ..sel_bw import Sel_BW
 
 
 class TestSelBWGaussian(unittest.TestCase):

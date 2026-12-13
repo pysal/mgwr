@@ -3,8 +3,10 @@ Tests for the custom GWR kernel class
 """
 
 import unittest
-import numpy as np
+
 import libpysal
+import numpy as np
+
 from ..kernels import *
 
 PEGP = libpysal.examples.get_path

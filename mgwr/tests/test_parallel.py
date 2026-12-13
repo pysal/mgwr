@@ -3,15 +3,17 @@ GWR is tested against results from GWR4
 """
 
 import os
-import libpysal as ps
-from libpysal import io
-import numpy as np
 import unittest
+
+import libpysal as ps
+import numpy as np
 import pandas
+from libpysal import io
+from spglm.family import Binomial, Gaussian, Poisson
+
+from ..diagnostics import get_AIC, get_AICc, get_BIC, get_CV
 from ..gwr import GWR, MGWR
 from ..sel_bw import Sel_BW
-from ..diagnostics import get_AICc, get_AIC, get_BIC, get_CV
-from spglm.family import Gaussian, Poisson, Binomial
 
 
 class TestGWRGaussianParallel(unittest.TestCase):

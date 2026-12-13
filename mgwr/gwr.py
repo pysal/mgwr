@@ -4,22 +4,24 @@ __author__ = "Taylor Oshan Tayoshan@gmail.com"
 
 import copy
 import os
-from typing import Optional
 import warnings
-import numpy as np
-from scipy.stats import t
 from itertools import combinations as combo
-from spglm.family import Gaussian, Binomial, Poisson
-from spglm.glm import GLM, GLMResults
-from spglm.iwls import iwls, _compute_betas_gwr
-from spglm.utils import cache_readonly
+from typing import Optional
+
+import numpy as np
 from joblib import Parallel, delayed
-from .diagnostics import get_AIC, get_AICc, get_BIC, corr
+from scipy.stats import t
+from spglm.family import Binomial, Gaussian, Poisson
+from spglm.glm import GLM, GLMResults
+from spglm.iwls import _compute_betas_gwr, iwls
+from spglm.utils import cache_readonly
+
+from .diagnostics import corr, get_AIC, get_AICc, get_BIC
 from .kernels import *
 from .summary import (
-    summaryModel,
-    summaryMGWR,
     summaryGLM,
+    summaryMGWR,
+    summaryModel,
 )
 
 
