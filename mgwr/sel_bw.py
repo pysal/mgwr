@@ -7,10 +7,9 @@ __author__ = "Taylor Oshan Tayoshan@gmail.com"
 import spreg.user_output as USER
 import warnings
 import numpy as np
-from scipy.spatial.distance import pdist
 from scipy.optimize import minimize_scalar
-from spglm.family import Gaussian, Poisson, Binomial
-from .kernels import Kernel, local_cdist
+from spglm.family import Gaussian
+from .kernels import local_cdist
 from .gwr import GWR
 from .search import golden_section, equal_interval, multi_bw
 from .diagnostics import get_AICc, get_AIC, get_BIC, get_CV

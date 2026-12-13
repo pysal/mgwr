@@ -7,9 +7,7 @@ import os
 from typing import Optional
 import warnings
 import numpy as np
-import numpy.linalg as la
 from scipy.stats import t
-from scipy.special import factorial
 from itertools import combinations as combo
 from spglm.family import Gaussian, Binomial, Poisson
 from spglm.glm import GLM, GLMResults

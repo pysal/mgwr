@@ -8,8 +8,7 @@ from libpysal import io
 import numpy as np
 import unittest
 import pandas
-from types import SimpleNamespace
-from ..gwr import GWR, MGWR, MGWRResults
+from ..gwr import GWR, MGWR
 from ..sel_bw import Sel_BW
 from ..diagnostics import get_AICc, get_AIC, get_BIC, get_CV
 from spglm.family import Gaussian, Poisson, Binomial
