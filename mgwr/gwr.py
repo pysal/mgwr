@@ -263,7 +263,7 @@ class GWR(GLM):
     def _build_wi(self, i, bw):
 
         if bw == np.inf:
-            wi = np.ones((self.n))
+            wi = np.ones(self.n)
             return wi
 
         try:
@@ -1204,12 +1204,12 @@ class GWRResults(GLMResults):
             if self.model.constant:
                 corr_mati = corr(np.cov(x[:, 1:].T, aweights=wi))
                 vifs_mat[i,] = np.diag(
-                    np.linalg.solve(corr_mati, np.identity((nvar - 1)))
+                    np.linalg.solve(corr_mati, np.identity(nvar - 1))
                 )
 
             else:
                 corr_mati = corr(np.cov(x.T, aweights=wi))
-                vifs_mat[i,] = np.diag(np.linalg.solve(corr_mati, np.identity((nvar))))
+                vifs_mat[i,] = np.diag(np.linalg.solve(corr_mati, np.identity(nvar)))
 
             xw = x * wi.reshape((nrow, 1))
             sxw = np.sqrt(np.sum(xw**2, axis=0))
@@ -2161,7 +2161,7 @@ class MGWRResults(GWRResults):
         vdp_pi = np.ndarray((nrow, nvar, nvar))
 
         for i in range(nrow):
-            xw = np.zeros((x.shape))
+            xw = np.zeros(x.shape)
             for j in range(nvar):
                 wi = w[j][i]
                 sw = np.sum(wi)
