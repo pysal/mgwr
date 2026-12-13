@@ -6,7 +6,6 @@ import copy
 import os
 import warnings
 from itertools import combinations as combo
-from typing import Optional
 
 import numpy as np
 from joblib import Parallel, delayed
@@ -1307,7 +1306,7 @@ class GWRResults(GLMResults):
             predictions = np.sum(p * self.params, axis=1).reshape((-1, 1))
         return predictions
 
-    def summary(self, as_str: bool = False) -> Optional[str]:
+    def summary(self, as_str: bool = False) -> str | None:
         """
         Print out GWR summary
 
