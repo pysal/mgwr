@@ -15,6 +15,24 @@ from ..diagnostics import get_AICc, get_AIC, get_BIC, get_CV
 from spglm.family import Gaussian, Poisson, Binomial
 
 
+class TestPredictionGrid(unittest.TestCase):
+    def test_more_prediction_sites_than_calibration_rows(self):
+        x = np.arange(10.0)[:, None]
+        coords = np.column_stack((x, x**2 / 10))
+        sites = np.array([4, 1, 8, 0, 2, 5, 9, 7, 6, 3, 1, 4])
+        for family in (Gaussian(), Poisson(), Binomial()):
+            with self.subTest(family=type(family).__name__):
+                y = x % 2 if isinstance(family, Binomial) else x + 1
+                model = GWR(coords, y, x, 9, family=family, hat_matrix=True, n_jobs=1)
+                fitted = model.fit()
+                result = model.predict(coords[sites], x[sites])
+
+                np.testing.assert_allclose(result.params, fitted.params[sites])
+                np.testing.assert_allclose(result.predy, fitted.predy[sites])
+                np.testing.assert_allclose(result.S, fitted.S[sites])
+                self.assertTrue(np.isnan(result.influ).all())
+
+
 class TestGWRGaussian(unittest.TestCase):
     def setUp(self):
         data_path = ps.examples.get_path("GData_utm.csv")
