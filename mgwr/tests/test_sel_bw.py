@@ -11,7 +11,7 @@ from libpysal import io
 from numpy.testing import assert_allclose
 from spglm.family import Poisson
 
-from ..sel_bw import Sel_BW
+from mgwr.sel_bw import Sel_BW
 
 
 class TestSelBWGaussian(unittest.TestCase):

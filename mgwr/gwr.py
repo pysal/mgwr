@@ -17,7 +17,7 @@ from spglm.iwls import _compute_betas_gwr, iwls
 from spglm.utils import cache_readonly
 
 from .diagnostics import corr, get_AIC, get_AICc, get_BIC
-from .kernels import *
+from .kernels import Kernel
 from .summary import (
     summaryGLM,
     summaryMGWR,

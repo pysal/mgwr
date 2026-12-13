@@ -11,9 +11,9 @@ import pandas
 from libpysal import io
 from spglm.family import Binomial, Gaussian, Poisson
 
-from ..diagnostics import get_AIC, get_AICc, get_BIC, get_CV
-from ..gwr import GWR, MGWR
-from ..sel_bw import Sel_BW
+from mgwr.diagnostics import get_AIC, get_AICc, get_BIC, get_CV
+from mgwr.gwr import GWR, MGWR
+from mgwr.sel_bw import Sel_BW
 
 
 class TestGWRGaussianParallel(unittest.TestCase):

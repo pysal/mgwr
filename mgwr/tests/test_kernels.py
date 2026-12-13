@@ -7,7 +7,7 @@ import unittest
 import libpysal
 import numpy as np
 
-from ..kernels import *
+from mgwr.kernels import Kernel
 
 PEGP = libpysal.examples.get_path
 
