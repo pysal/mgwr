@@ -19,7 +19,7 @@ class TestGWRGaussianParallel(unittest.TestCase):
     def setUp(self):
         data_path = ps.examples.get_path("GData_utm.csv")
         data = io.open(data_path)
-        self.coords = list(zip(data.by_col("X"), data.by_col("Y")))
+        self.coords = list(zip(data.by_col("X"), data.by_col("Y"), strict=True))
         self.y = np.array(data.by_col("PctBach")).reshape((-1, 1))
         rural = np.array(data.by_col("PctRural")).reshape((-1, 1))
         pov = np.array(data.by_col("PctPov")).reshape((-1, 1))
@@ -517,6 +517,7 @@ class TestGWRGaussianParallel(unittest.TestCase):
             zip(
                 self.BS_NN_longlat.by_col(" x_coord"),
                 self.BS_NN_longlat.by_col(" y_coord"),
+                strict=True,
             )
         )
         est_int = self.BS_NN_longlat.by_col(" est_Intercept")
@@ -586,7 +587,9 @@ class TestGWRPoissonParallel(unittest.TestCase):
     def setUp(self):
         data_path = os.path.join(os.path.dirname(__file__), "tokyo/Tokyomortality.csv")
         data = io.open(data_path, mode="r")
-        self.coords = list(zip(data.by_col("X_CENTROID"), data.by_col("Y_CENTROID")))
+        self.coords = list(
+            zip(data.by_col("X_CENTROID"), data.by_col("Y_CENTROID"), strict=True)
+        )
         self.y = np.array(data.by_col("db2564")).reshape((-1, 1))
         self.off = np.array(data.by_col("eb2564")).reshape((-1, 1))
         occ = np.array(data.by_col("OCC_TEC")).reshape((-1, 1))
@@ -915,7 +918,7 @@ class TestGWRBinomialParallel(unittest.TestCase):
     def setUp(self):
         data_path = os.path.join(os.path.dirname(__file__), "clearwater/landslides.csv")
         data = io.open(data_path)
-        self.coords = list(zip(data.by_col("X"), data.by_col("Y")))
+        self.coords = list(zip(data.by_col("X"), data.by_col("Y"), strict=True))
         self.y = np.array(data.by_col("Landslid")).reshape((-1, 1))
         elev = np.array(data.by_col("Elev")).reshape((-1, 1))
         slope = np.array(data.by_col("Slope")).reshape((-1, 1))

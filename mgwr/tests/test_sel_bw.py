@@ -16,9 +16,9 @@ class TestSelBWGaussian(unittest.TestCase):
     def setUp(self):
         data_path = ps.examples.get_path("GData_utm.csv")
         data = io.open(data_path)
-        self.coords = list(zip(data.by_col("X"), data.by_col("Y")))
+        self.coords = list(zip(data.by_col("X"), data.by_col("Y"), strict=True))
         self.coords_longlat = list(
-            zip(data.by_col("Longitud"), data.by_col("Latitude"))
+            zip(data.by_col("Longitud"), data.by_col("Latitude"), strict=True)
         )
         self.y = np.array(data.by_col("PctBach")).reshape((-1, 1))
         rural = np.array(data.by_col("PctRural")).reshape((-1, 1))
@@ -235,7 +235,9 @@ class TestGWRSelBWPoisson(unittest.TestCase):
     def setUp(self):
         data_path = os.path.join(os.path.dirname(__file__), "tokyo/Tokyomortality.csv")
         data = io.open(data_path, mode="r")
-        self.coords = list(zip(data.by_col("X_CENTROID"), data.by_col("Y_CENTROID")))
+        self.coords = list(
+            zip(data.by_col("X_CENTROID"), data.by_col("Y_CENTROID"), strict=True)
+        )
         self.y = np.array(data.by_col("db2564")).reshape((-1, 1))
         self.off = np.array(data.by_col("eb2564")).reshape((-1, 1))
         occ = np.array(data.by_col("OCC_TEC")).reshape((-1, 1))

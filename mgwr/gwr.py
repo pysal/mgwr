@@ -391,7 +391,7 @@ class GWR(GLM):
                 delayed(self._local_fit)(i) for i in range(m)
             )
 
-            rslt_list = list(zip(*rslt))
+            rslt_list = list(zip(*rslt, strict=True))
             influ = np.array(rslt_list[0]).reshape(-1, 1)
             resid = np.array(rslt_list[1]).reshape(-1, 1)
             params = np.array(rslt_list[3])
@@ -1135,8 +1135,10 @@ class GWRResults(GLMResults):
             return
 
         # Get AICcs and associated bw from the last iteration of back-fitting and make a DataFrame
-        aiccs = pd.DataFrame(list(zip(*selector.sel_hist))[1], columns=["aicc"])
-        aiccs["bw"] = list(zip(*selector.sel_hist))[0]
+        aiccs = pd.DataFrame(
+            list(zip(*selector.sel_hist, strict=True))[1], columns=["aicc"]
+        )
+        aiccs["bw"] = list(zip(*selector.sel_hist, strict=True))[0]
         # Sort DataFrame by the AICc values
         aiccs = aiccs.sort_values(by=["aicc"])
         # Calculate delta AICc
@@ -1696,7 +1698,8 @@ class MGWR(GWR):
 
         if pool:
             warnings.warn(
-                "The pool parameter is no longer used and will have no effect; parallelization is default and implemented using joblib instead.",
+                "The pool parameter is no longer used and will have no effect; "
+                "parallelization is default and implemented using joblib instead.",
                 RuntimeWarning,
                 stacklevel=2,
             )
@@ -1716,7 +1719,7 @@ class MGWR(GWR):
             desc="Inference",
         )
 
-        rslt_list = list(zip(*rslt))
+        rslt_list = list(zip(*rslt, strict=True))
         enp_j = np.sum(np.array(rslt_list[0]), axis=0)
         cct = np.sum(np.array(rslt_list[1]), axis=0)
 
@@ -2109,9 +2112,10 @@ class MGWRResults(GWRResults):
         for j in range(self.k):
             # Get AICcs and associated bw from the last iteration of back-fitting and make a DataFrame
             aiccs = pd.DataFrame(
-                list(zip(*selector.sel_hist[-self.k + j]))[1], columns=["aicc"]
+                list(zip(*selector.sel_hist[-self.k + j], strict=True))[1],
+                columns=["aicc"],
             )
-            aiccs["bw"] = list(zip(*selector.sel_hist[-self.k + j]))[0]
+            aiccs["bw"] = list(zip(*selector.sel_hist[-self.k + j], strict=True))[0]
             # Sort DataFrame by the AICc values
             aiccs = aiccs.sort_values(by=["aicc"])
             # Calculate delta AICc
