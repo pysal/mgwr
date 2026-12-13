@@ -16,7 +16,7 @@ from .gwr import GWR
 from .kernels import local_cdist
 from .search import equal_interval, golden_section, multi_bw
 
-getDiag = {"AICc": get_AICc, "AIC": get_AIC, "BIC": get_BIC, "CV": get_CV}
+get_diag = {"AICc": get_AICc, "AIC": get_AIC, "BIC": get_BIC, "CV": get_CV}
 
 
 class Sel_BW(object):
@@ -364,7 +364,7 @@ class Sel_BW(object):
         return self.bw[0]
 
     def _bw(self):
-        gwr_func = lambda bw: getDiag[self.criterion](
+        gwr_func = lambda bw: get_diag[self.criterion](
             GWR(
                 self.coords,
                 self.y,
