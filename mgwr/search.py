@@ -1,3 +1,5 @@
+# ruff: noqa: UP032 - Use f-string instead of `format` call
+
 # Bandwidth optimization methods
 
 __author__ = "Taylor Oshan"
