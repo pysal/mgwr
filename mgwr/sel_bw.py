@@ -228,8 +228,8 @@ class Sel_BW:
         tol_multi=1.0e-5,
         rss_score=False,
         max_iter_multi=200,
-        multi_bw_min=[None],
-        multi_bw_max=[None],
+        multi_bw_min=[None],  # noqa: B006 – mutable for parameter default
+        multi_bw_max=[None],  # noqa: B006 – mutable for parameter default
         bws_same_times=5,
         verbose=False,
         pool=None,

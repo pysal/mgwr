@@ -412,7 +412,14 @@ class GWR(GLM):
                     self, params, predy, s, cct, influ, tr_sts, w, self.name_x
                 )
 
-    def predict(self, points, P, exog_scale=None, exog_resid=None, fit_params={}):
+    def predict(
+        self,
+        points,
+        P,
+        exog_scale=None,
+        exog_resid=None,
+        fit_params={},  # noqa: B006 – mutable for parameter default
+    ):
         """
         Method that predicts values of the dependent variable at un-sampled
         locations
