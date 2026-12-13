@@ -55,18 +55,18 @@ def golden_section(
     diff = 1.0e9
     iters = 0
     output = []
-    dict = {}
+    dict_tmp = {}
     while np.abs(diff) > tol and iters < max_iter and a != np.inf:
         iters += 1
         if int_score:
             b = np.round(b)
             d = np.round(d)
 
-        if b in dict:
-            score_b = dict[b]
+        if b in dict_tmp:
+            score_b = dict_tmp[b]
         else:
             score_b = function(b)
-            dict[b] = score_b
+            dict_tmp[b] = score_b
             if verbose:
                 print(
                     "Bandwidth: ",
@@ -75,11 +75,11 @@ def golden_section(
                     "{0:.2f}".format(score_b[0]),
                 )
 
-        if d in dict:
-            score_d = dict[d]
+        if d in dict_tmp:
+            score_d = dict_tmp[d]
         else:
             score_d = function(d)
-            dict[d] = score_d
+            dict_tmp[d] = score_d
             if verbose:
                 print(
                     "Bandwidth: ",
