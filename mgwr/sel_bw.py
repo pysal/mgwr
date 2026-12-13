@@ -364,7 +364,7 @@ class Sel_BW:
         return self.bw[0]
 
     def _bw(self):
-        gwr_func = lambda bw: get_diag[self.criterion](
+        gwr_func = lambda bw: get_diag[self.criterion](  # noqa: E731 - `lambda` vs. `def`
             GWR(
                 self.coords,
                 self.y,
