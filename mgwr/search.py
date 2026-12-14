@@ -154,9 +154,21 @@ def equal_interval(
     output          : list of tuples
                       searching history
     """
+    if not all(x is not None and np.isfinite(x) for x in (l_bound, u_bound)):
+        raise ValueError("Interval search requires finite bandwidth bounds.")
+    if interval is None or not np.isfinite(interval) or interval <= 0:
+        raise ValueError("interval must be positive and finite.")
+
+    def advance(value):
+        # A positive step can still round back to the current bandwidth.
+        candidate = value + interval
+        if candidate <= value:
+            raise ValueError("interval is too small to advance the bandwidth.")
+        return candidate
+
     a = l_bound
     c = u_bound
-    b = a + interval
+    b = advance(a)
     if int_score:
         a = np.round(a, 0)
         c = np.round(c, 0)
@@ -183,7 +195,7 @@ def equal_interval(
         if score_b < opt_score:
             opt_val = b
             opt_score = score_b
-        b = b + interval
+        b = advance(b)
 
     score_c = function(c)
     if verbose:

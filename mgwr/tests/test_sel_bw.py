@@ -8,8 +8,26 @@ from libpysal import io
 import libpysal as ps
 import unittest
 from spglm.family import Gaussian, Poisson, Binomial
+from ..search import equal_interval
 from ..sel_bw import Sel_BW
 from numpy.testing import assert_allclose
+
+
+class TestIntervalSearch(unittest.TestCase):
+    def test_invalid_grid_does_not_evaluate_model(self):
+        for step in (0, -1, np.nan, np.inf):
+            with (
+                self.subTest(step=step),
+                self.assertRaisesRegex(ValueError, "interval"),
+            ):
+                equal_interval(2, 5, step, self.fail)
+
+        with self.assertRaisesRegex(ValueError, "bounds"):
+            equal_interval(2, np.inf, 1, self.fail)
+
+    def test_step_below_float_resolution(self):
+        with self.assertRaisesRegex(ValueError, "interval"):
+            equal_interval(1e16, 1e16 + 20, 1.0, self.fail)
 
 
 class TestSelBWGaussian(unittest.TestCase):
