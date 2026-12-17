@@ -215,17 +215,17 @@ class TestSelBWGaussian(unittest.TestCase):
     def test_MGWR_AICc(self):
         bw1 = [101.0, 101.0, 117.0, 157.0]
         std_y = (self.y - self.y.mean()) / self.y.std()
-        std_X = (self.mgwr_X - self.mgwr_X.mean(axis=0)) / self.mgwr_X.std(axis=0)
-        selector = Sel_BW(self.coords, std_y, std_X, multi=True, constant=True)
+        std_x = (self.mgwr_X - self.mgwr_X.mean(axis=0)) / self.mgwr_X.std(axis=0)
+        selector = Sel_BW(self.coords, std_y, std_x, multi=True, constant=True)
         bw2 = selector.search()
         np.testing.assert_allclose(bw1, bw2)
 
     def test_MGWR_AICc_Longlat(self):
         bw1 = [104.0, 104.0, 103.0, 157.0]
         std_y = (self.y - self.y.mean()) / self.y.std()
-        std_X = (self.mgwr_X - self.mgwr_X.mean(axis=0)) / self.mgwr_X.std(axis=0)
+        std_x = (self.mgwr_X - self.mgwr_X.mean(axis=0)) / self.mgwr_X.std(axis=0)
         selector = Sel_BW(
-            self.coords_longlat, std_y, std_X, multi=True, constant=True, spherical=True
+            self.coords_longlat, std_y, std_x, multi=True, constant=True, spherical=True
         )
         bw2 = selector.search()
         assert_allclose(bw1, bw2)
@@ -241,8 +241,8 @@ class TestSelBWGaussian(unittest.TestCase):
             "bws_same_times": 3,
         }
         std_y = (self.y - self.y.mean()) / self.y.std()
-        std_X = (self.mgwr_X - self.mgwr_X.mean(axis=0)) / self.mgwr_X.std(axis=0)
-        selector = Sel_BW(self.coords, std_y, std_X, multi=True, constant=True)
+        std_x = (self.mgwr_X - self.mgwr_X.mean(axis=0)) / self.mgwr_X.std(axis=0)
+        selector = Sel_BW(self.coords, std_y, std_x, multi=True, constant=True)
         bw1 = selector.search(**options)
 
         for name, value in options.items():
