@@ -9,6 +9,7 @@ import numpy as np
 import unittest
 import pandas
 from types import SimpleNamespace
+from unittest import mock
 from ..gwr import GWR, MGWR, MGWRResults
 from ..sel_bw import Sel_BW
 from ..diagnostics import get_AICc, get_AIC, get_BIC, get_CV
@@ -114,7 +115,7 @@ class TestGWRGaussian(unittest.TestCase):
         cn1 = np.array(io.open(local_cn))
         local_vdp = os.path.join(os.path.dirname(__file__), "local_vdp.csv")
         vdp1 = np.array(io.open(local_vdp), dtype=np.float64)
-        spat_var_p_vals = [0.0, 0.0, 0.5, 0.2]
+        spat_var_p_vals = [2 / 11, 2 / 11, 7 / 11, 2 / 11]
 
         model = GWR(
             self.coords, self.y, self.X, bw=90.000, fixed=False, sigma2_v1=False
@@ -171,6 +172,73 @@ class TestGWRGaussian(unittest.TestCase):
 
         p_vals = result.spatial_variability(sel, 10)
         np.testing.assert_allclose(spat_var_p_vals, p_vals, rtol=1e-04)
+
+    def test_spatial_variability_fixed_bw(self):
+        # GH172: the observed bandwidth is held fixed across permutations
+        n_iters = 5
+        sel = Sel_BW(self.coords, self.y, self.X)
+        result = GWR(self.coords, self.y, self.X, 93).fit()
+
+        rng = np.random.default_rng(1)
+        observed = np.std(result.params, axis=0)
+        count = np.zeros(result.params.shape[1])
+        for _ in range(n_iters):
+            coords = rng.permutation(np.array(self.coords))
+            params = GWR(coords, self.y, self.X, 93).fit().params
+            count += np.std(params, axis=0) >= observed
+
+        with mock.patch.object(Sel_BW, "search") as search:
+            p_vals = result.spatial_variability(sel, n_iters, seed=1)
+        search.assert_not_called()
+        np.testing.assert_allclose(p_vals, (count + 1) / (n_iters + 1))
+        self.assertEqual(result.model.bw, 93)
+
+    def test_spatial_variability_reselect_bw(self):
+        # GH172: re-selection is opt-in and replays the original search options
+        n_iters = 3
+        sel = Sel_BW(self.coords, self.y, self.X)
+        sel.search_params = {"criterion": "BIC"}
+        result = GWR(self.coords, self.y, self.X, 93).fit()
+
+        rng = np.random.default_rng(1)
+        observed = np.std(result.params, axis=0)
+        bws = [60, 100, 140]
+        count = np.zeros(result.params.shape[1])
+        for bw in bws:
+            coords = rng.permutation(np.array(self.coords))
+            params = GWR(coords, self.y, self.X, bw).fit().params
+            count += np.std(params, axis=0) >= observed
+
+        with mock.patch.object(Sel_BW, "search", side_effect=bws) as search:
+            p_vals = result.spatial_variability(sel, n_iters, seed=1, reselect_bw=True)
+        self.assertEqual(search.call_args_list, [mock.call(criterion="BIC")] * n_iters)
+        np.testing.assert_allclose(p_vals, (count + 1) / (n_iters + 1))
+
+    def test_spatial_variability_random_state(self):
+        # GH172: the global numpy random state is left alone
+        sel = Sel_BW(self.coords, self.y, self.X)
+        result = GWR(self.coords, self.y, self.X, 93).fit()
+
+        np.random.seed(0)
+        expected = np.random.random(3)
+        np.random.seed(0)
+        default = result.spatial_variability(sel, 5)
+        np.testing.assert_array_equal(np.random.random(3), expected)
+
+        # the default seed is documented as 5536
+        np.testing.assert_array_equal(
+            default, result.spatial_variability(sel, 5, seed=5536)
+        )
+
+    def test_spatial_variability_p_value_never_zero(self):
+        # GH172: the smallest attainable p-value is 1 / (n_iters + 1)
+        sel = Sel_BW(self.coords, self.y, self.X)
+        result = GWR(self.coords, self.y, self.X, 93).fit()
+
+        # an observed surface that no permutation can match
+        result.params = result.params * 1e6
+        p_vals = result.spatial_variability(sel, 4)
+        np.testing.assert_allclose(p_vals, 1 / 5)
 
     def test_GS_F(self):
         est_int = self.GS_F.by_col(" est_Intercept")

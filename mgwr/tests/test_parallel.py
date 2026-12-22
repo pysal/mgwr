@@ -61,7 +61,7 @@ class TestGWRGaussianParallel(unittest.TestCase):
         cn1 = np.array(io.open(local_cn))
         local_vdp = os.path.join(os.path.dirname(__file__), "local_vdp.csv")
         vdp1 = np.array(io.open(local_vdp), dtype=np.float64)
-        spat_var_p_vals = [0.0, 0.0, 0.5, 0.2]
+        spat_var_p_vals = [2 / 11, 2 / 11, 7 / 11, 2 / 11]
 
         model = GWR(
             self.coords,

@@ -1217,19 +1217,26 @@ class GWRResults(GLMResults):
 
         return corr_mat, vifs_mat, local_cn, vdp
 
-    def spatial_variability(self, selector, n_iters=1000, seed=None):
+    def spatial_variability(self, selector, n_iters=1000, seed=None, reselect_bw=False):
         """
         Method to compute a Monte Carlo test of spatial variability for each
         estimated coefficient surface.
 
-        WARNING: This test is very computationally demanding!
+        The observed coordinates are randomly permuted ``n_iters`` times and the
+        standard deviation of each observed coefficient surface is compared to
+        the standard deviations obtained from the permuted data. By default the
+        bandwidth of the fitted model is held fixed across permutations.
+
+        WARNING: This test can be computationally demanding, particularly when
+        ``reselect_bw=True``.
 
         Parameters
         ----------
         selector        : sel_bw object
                           should be the sel_bw object used to select a bandwidth
                           for the gwr model that produced the surfaces that are
-                          being tested for spatial variation
+                          being tested for spatial variation. Only used when
+                          ``reselect_bw=True``
 
         n_iters         : int
                           the number of Monte Carlo iterations to include for
@@ -1238,29 +1245,46 @@ class GWRResults(GLMResults):
         seed            : int
                           optional parameter to select a custom seed to ensure
                           stochastic results are replicable. Default is none
-                          which automatically sets the seed to 5536
+                          which automatically sets the seed to 5536. The global
+                          numpy random state is not modified
+
+        reselect_bw     : bool
+                          if False (default), every permutation uses the
+                          bandwidth of the fitted model. If True, a new bandwidth
+                          is selected for every permutation, which is much slower
+                          and can severely inflate the type I error rate, because
+                          the bandwidths selected for permuted data tend toward a
+                          global model
 
         Returns
         -------
 
-        p values        : list
-                          a list of psuedo p-values that correspond to the model
+        p values        : array
+                          an array of pseudo p-values that correspond to the model
                           parameter surfaces. Allows us to assess the
                           probability of obtaining the observed spatial
                           variation of a given surface by random chance.
+                          Computed as ``(count + 1) / (n_iters + 1)``, so the
+                          smallest attainable value is ``1 / (n_iters + 1)``
 
+        Notes
+        -----
+        Permuting the coordinates removes the spatial structure of all terms at
+        once, including the intercept, and not only that of the surface being
+        tested. If other terms vary over space, the test may therefore not hold
+        its nominal size for a constant coefficient: it can be conservative when
+        the covariates are spatially independent and reject too often when they
+        are spatially smooth.
 
         """
-        temp_sel = copy.deepcopy(selector)
         temp_gwr = copy.deepcopy(self.model)
-
-        if seed is None:
-            np.random.seed(5536)
-        else:
-            np.random.seed(seed)
-
         fit_params = temp_gwr.fit_params
-        search_params = temp_sel.search_params
+
+        if reselect_bw:
+            temp_sel = copy.deepcopy(selector)
+            search_params = temp_sel.search_params
+
+        rng = np.random.default_rng(5536 if seed is None else seed)
 
         init_sd = np.std(self.params, axis=0)
         sds = []
@@ -1273,17 +1297,16 @@ class GWRResults(GLMResults):
                 return x
 
         for _ in tqdm(range(n_iters), desc="Testing"):
-            temp_coords = np.random.permutation(self.model.coords)
-            temp_sel.coords = temp_coords
-            temp_bw = temp_sel.search(**search_params)
-            temp_gwr.bw = temp_bw
+            temp_coords = rng.permutation(self.model.coords)
+            if reselect_bw:
+                temp_sel.coords = temp_coords
+                temp_gwr.bw = temp_sel.search(**search_params)
             temp_gwr.coords = temp_coords
             temp_params = temp_gwr.fit(**fit_params).params
-            temp_sd = np.std(temp_params, axis=0)
-            sds.append(temp_sd)
+            sds.append(np.std(temp_params, axis=0))
 
-        p_vals = np.sum(np.array(sds) > init_sd, axis=0) / float(n_iters)
-        return p_vals
+        count = np.sum(np.array(sds) >= init_sd, axis=0)
+        return (count + 1) / (n_iters + 1)
 
     @cache_readonly
     def predictions(self):
