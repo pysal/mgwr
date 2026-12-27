@@ -20,6 +20,9 @@ def local_cdist(coords_i, coords, spherical):
     """
     Compute Haversine (spherical=True) or Euclidean (spherical=False) distance for a local kernel.
     """
+    # Numba needs both distance branches to return the same dtype.
+    coords_i = np.asarray(coords_i, dtype=np.float64)
+    coords = np.asarray(coords, dtype=np.float64)
     if spherical:
         d_lat = np.radians(coords[:, 1] - coords_i[1])
         d_lon = np.radians(coords[:, 0] - coords_i[0])

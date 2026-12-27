@@ -104,6 +104,13 @@ class TestKernels(unittest.TestCase):
             ]
         )
 
+    def test_float32_distances(self):
+        coords = np.array([[0, 0], [0, 1]], dtype=np.float32)
+        np.testing.assert_allclose(local_cdist(coords[0], coords, False), [0, 1])
+        np.testing.assert_allclose(
+            local_cdist(coords[0], coords, True), [0, 6371 * np.pi / 180]
+        )
+
     def test_fix_gauss(self):
         kern = np.array(
             [
